@@ -13,7 +13,7 @@ import sqlite3
 import threading
 from typing import Optional
 
-from . import config, etiquetas, expedientes
+from . import config, etiquetas, expedientes, traspaso
 from .config import ensure_data_dir
 
 SCHEMA_VERSION = 4
@@ -202,6 +202,7 @@ def _init_db(fid: str) -> None:
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION};")
     etiquetas.init_schema(conn)
     expedientes.init_schema(conn)
+    traspaso.init_schema(conn)
     conn.close()
 
 

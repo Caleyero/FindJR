@@ -37,7 +37,7 @@ if sys.stderr is None:
 
 import fitz  # PyMuPDF
 
-from finder import autoetiquetas, config, duplicados, etiquetas, expedientes, indexador, ocr, remoto
+from finder import autoetiquetas, config, duplicados, etiquetas, expedientes, indexador, ocr, remoto, traspaso
 from finder.config import BASE_DIR, fuente, load_config, save_config, to_display_path
 from finder.db import borrar_indice, get_conn, init_db, meta_get, meta_set
 from finder.extraccion import SEPARADOR_PAGINA, es_pdf
@@ -297,6 +297,7 @@ def query_info() -> Dict[str, Any]:
     dup = duplicados.contar(conn)
     stats.update(duplicados=dup["copias"], duplicados_bytes=dup["bytes"])
     ultima = meta_get(conn, "ultima_sync")
+    tr = traspaso.resumen(conn)
     conn.close()
     cfg = load_config()
     fte = fuente(cfg)
@@ -304,7 +305,8 @@ def query_info() -> Dict[str, Any]:
     return {"stats": stats, "ultima_sync": ultima, "folder_display": fi["display"], "folder_exists": fi["exists"],
             "folder_configurada": fi["configurada"], "ui_layout": cfg.get("ui_layout", {}),
             "estado": indexador.get_state(), "ocr": ocr.estado(), "fuente": _fuente_publica(fte),
-            "fuentes": fuentes_listar()["items"]}
+            "fuentes": fuentes_listar()["items"],
+            "traspaso": tr and {k: tr.get(k) for k in ("fecha", "docs", "conflictos_total", "visto", "origen", "puesto")}}
 
 
 # ------------------------------------------------------------------------------
@@ -375,6 +377,11 @@ def fuente_modificar(fid: str, payload: Dict[str, Any]) -> Dict[str, Any]:
         f["excluded_dirs"] = [str(x).strip() for x in payload["excluded_dirs"] if str(x).strip()]
     if "etiquetado_auto" in payload:  # se aplica en la sincronización que se lanza a continuación
         f["etiquetado_auto"] = autoetiquetas.normalizar(payload["etiquetado_auto"])
+    if "traspaso" in payload:
+        rol = str(payload["traspaso"] or "")
+        if rol not in traspaso.MODOS:
+            raise ValueError("Opción de traspaso no válida.")
+        f["traspaso"] = rol
     save_config(cfg)
     indexador.start_sync_async(esperar=True, fid=fid)
     return f
@@ -438,6 +445,35 @@ def duplicados_listar() -> Dict[str, Any]:
         return duplicados.listar(conn, meta_get(conn, "duplicados_revisados"))
     finally:
         conn.close()
+
+
+def traspaso_detalle() -> Dict[str, Any]:
+    """Resumen del último traspaso recibido, con el documento de cada conflicto (si está indexado)."""
+    conn = get_conn()
+    try:
+        r = traspaso.resumen(conn) or {}
+        rutas = [c["ruta_rel"] for c in r.get("conflictos") or [] if c.get("ruta_rel")]
+        docs = {}
+        for i in range(0, len(rutas), 500):
+            lote = rutas[i:i + 500]
+            for x in conn.execute(f"SELECT d.id, d.nombre, {etiquetas.CLAVE_DOC} AS k FROM documentos d "
+                                  f"WHERE {etiquetas.CLAVE_DOC} IN ({','.join('?' * len(lote))})", lote):
+                docs[x["k"]] = (x["id"], x["nombre"])
+        for c in r.get("conflictos") or []:
+            if c.get("ruta_rel"):
+                c["doc_id"], c["nombre"] = docs.get(c["ruta_rel"], (None, c["ruta_rel"].rsplit("/", 1)[-1]))
+        return r
+    finally:
+        conn.close()
+
+
+def traspaso_visto() -> Dict[str, Any]:
+    conn = get_conn()
+    try:
+        traspaso.marcar_visto(conn)
+    finally:
+        conn.close()
+    return {"status": "ok"}
 
 
 def duplicados_visto() -> Dict[str, Any]:
@@ -699,6 +735,8 @@ class Handler(BaseHTTPRequestHandler):
                     conn.close()
             if route == "/api/duplicados":
                 return self.send_json(duplicados_listar())
+            if route == "/api/traspaso":
+                return self.send_json(traspaso_detalle())
 
             m = re.match(r"^/api/archivo/(\d+)/pdf$", route)
             if m:  # copias de un duplicado (sin documento propio)
@@ -807,7 +845,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json(fuente_quitar(m.group(1)))
                 return self.send_json(fuente_modificar(m.group(1), payload))
 
-            if route.startswith(("/api/sync", "/api/open_location", "/api/open_file", "/api/etiquet", "/api/expedient", "/api/doc/", "/api/duplicados")):
+            if route.startswith(("/api/sync", "/api/open_location", "/api/open_file", "/api/etiquet", "/api/expedient", "/api/doc/", "/api/duplicados", "/api/traspaso")):
                 self._comprobar_fuente(payload)
 
             if route == "/api/sync":
@@ -839,6 +877,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(indexador.resolver_duplicados(grupos))
             if route == "/api/duplicados/visto":
                 return self.send_json(duplicados_visto())
+            if route == "/api/traspaso/visto":
+                return self.send_json(traspaso_visto())
 
             if route == "/api/etiquetas":
                 conn = get_conn()

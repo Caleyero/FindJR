@@ -247,6 +247,7 @@ async function loadInfo() {
     document.getElementById("dupsCount").textContent = fmtNum(nDup);
     document.getElementById("btnDuplicados").title =
       `${fmtNum(nDup)} copias idénticas (${fmtSize(st.duplicados_bytes || 0)}): solo se indexa uno de cada grupo. Revísalas y elimina las que sobren`;
+    pintarBotonTraspaso(data.traspaso);
     if (data.ui_layout && !window._layoutInitializedFromDisk) {
       window._layoutInitializedFromDisk = true;
       applyPanelLayout(data.ui_layout, false);
@@ -550,6 +551,19 @@ async function pollStatus() {
         await loadEtiquetas();
         if (!(u.added || u.updated || u.removed || u.duplicados)) await runSearch(false, { keepPreview: true, keepChecks: true });
       }
+      const tp = u.status === "ok" && u.fuente === state.fuente && u.traspaso;
+      if (tp) {
+        // Etiquetas y expedientes recibidos del otro puesto (finder/traspaso.py)
+        showToast(
+          `Traspaso recibido: ${fmtNum(tp.docs)} documentos actualizados` +
+            (tp.conflictos_total ? ` · ${fmtNum(tp.conflictos_total)} cambios de este puesto sustituidos` : "") + ".",
+          7000,
+          { label: "Ver", fn: () => openTraspasoModal() }
+        );
+        await loadEtiquetas();
+        await loadInfo();
+        await runSearch(false, { keepPreview: true, keepChecks: true });
+      }
     }
     state.wasIndexing = !!estado.activo;
   } catch (e) {
@@ -614,6 +628,7 @@ function prefsLeerFormulario() {
   f.include_subfolders = document.getElementById("prefIncludeSubfolders").checked;
   f.excluded_dirs = readCatalogList("excludedListContainer", "newExcludedInput");
   f.etiquetado_auto = autoLeerFormulario();
+  f.traspaso = document.getElementById("prefTraspaso").value;
 }
 
 const AUTO_DEFECTO = { activo: false, etiqueta_factura: "Factura", empresas: [] };
@@ -723,6 +738,7 @@ function prefsMostrarFuente(id) {
   list.innerHTML = "";
   (f.excluded_dirs || []).forEach((d) => appendCatalogRow("excludedListContainer", d));
   autoMostrar(f.etiquetado_auto);
+  document.getElementById("prefTraspaso").value = f.traspaso || "";
   const orig = prefs.originales[id] || {};
   const st = document.getElementById("prefFolderStatus");
   if (!f.biblioteca) st.textContent = "Indica la carpeta de esta fuente (ruta local o de red).";
@@ -772,7 +788,8 @@ async function openPrefsModal(fid = null) {
     const [cfgData, fData] = await Promise.all([(await fetch("/api/config")).json(), (await fetch("/api/fuentes")).json()]);
     document.getElementById("prefInterval").value = (cfgData.config || {}).sync_interval_min || 10;
     prefs.fuentes = fData.items.map((f) => ({ id: f.id, nombre: f.nombre, color: f.color, biblioteca: f.biblioteca,
-      include_subfolders: f.include_subfolders, excluded_dirs: f.excluded_dirs, etiquetado_auto: autoNormal(f.etiquetado_auto) }));
+      include_subfolders: f.include_subfolders, excluded_dirs: f.excluded_dirs, etiquetado_auto: autoNormal(f.etiquetado_auto),
+      traspaso: f.traspaso || "" }));
     prefs.originales = Object.fromEntries(fData.items.map((f) => [f.id, JSON.parse(JSON.stringify(f))]));
     prefs.sel = null;
     prefsMostrarFuente(typeof fid === "string" ? fid : fData.activa);
@@ -829,6 +846,15 @@ async function savePrefs() {
             !confirm(`¿Desactivar el etiquetado automático de «${f.nombre}»?\n\n` +
               "Se quitarán las etiquetas que puso automáticamente. Las puestas a mano se conservan.")) return;
         cambios.etiquetado_auto = f.etiquetado_auto;
+      }
+      if ((f.traspaso || "") !== (o.traspaso || "")) {
+        if (f.traspaso === "recibir" &&
+            !confirm(`«${f.nombre}» recibirá las etiquetas del otro puesto\n\n` +
+              "Al sincronizar, si en la carpeta hay un .finderjr\\etiquetas.json nuevo, en cada documento que venga en él " +
+              "las etiquetas manuales y los expedientes pasan a ser los del otro puesto (y su regla de facturas). " +
+              "Lo que solo tengas en este puesto se conserva, y lo que se sustituya aparecerá en el botón «Traspaso». " +
+              "Los documentos no se tocan.\n\n¿Continuar?")) return;
+        cambios.traspaso = f.traspaso;
       }
       if (Object.keys(cambios).length) await apiPost(`/api/fuentes/${f.id}`, cambios);
     }
@@ -1040,6 +1066,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (document.getElementById("tagsModal").style.display !== "none") return closeTagsModal();
       if (deleteModalOpen()) return closeDeleteModal();
       if (dupsModalOpen()) return closeDupsModal();
+      if (document.getElementById("traspasoModal").style.display !== "none") return closeTraspasoModal();
       if (state.checked.size && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return clearChecks();
     }
     if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-9]$/.test(e.code) && !state.renaming && !modalAbierto()) {
@@ -1231,6 +1258,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   initTagsUI();
   initExpUI();
   initDupsUI();
+  initTraspasoUI();
   document.getElementById("btnDelete").addEventListener("click", openDeleteModal);
   document.getElementById("btnCancelDelete").addEventListener("click", closeDeleteModal);
   document.getElementById("btnCloseDelete").addEventListener("click", closeDeleteModal);
@@ -2652,5 +2680,100 @@ function initCalendarUI() {
   document.getElementById("btnCalQuitar").addEventListener("click", () => {
     state.fecha = "";
     runSearch(true);
+  });
+}
+
+// ============================================================================
+// TRASPASO ENTRE PUESTOS (etiquetas y expedientes recibidos del otro puesto)
+// ============================================================================
+
+function pintarBotonTraspaso(tr) {
+  const btn = document.getElementById("btnTraspaso");
+  const pendiente = !!(tr && !tr.visto);
+  btn.style.display = pendiente ? "" : "none";
+  if (!pendiente) return;
+  const n = tr.conflictos_total || 0;
+  const cnt = document.getElementById("traspasoCount");
+  cnt.textContent = n ? fmtNum(n) : "✓";
+  cnt.classList.toggle("ok", !n);
+  btn.title = `Etiquetas y expedientes recibidos de ${tr.puesto || "el otro puesto"} (${fmtNum(tr.docs || 0)} documentos actualizados)` +
+    (n ? `: ${fmtNum(n)} cambios de este puesto se han sustituido. Revísalos.` : ". Sin conflictos.");
+}
+
+function fmtFechaHora(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return isNaN(d) ? iso : d.toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" });
+}
+
+async function openTraspasoModal() {
+  if (state.remoto) return;
+  const body = document.getElementById("traspasoBody");
+  body.innerHTML = '<div class="muted">Cargando…</div>';
+  document.getElementById("traspasoModal").style.display = "flex";
+  try {
+    const r = await (await fetch("/api/traspaso")).json();
+    if (r.error) throw new Error(r.error);
+    if (!r.fecha) {
+      body.innerHTML = '<div class="muted">Todavía no se ha recibido ningún traspaso.</div>';
+      return;
+    }
+    const lista = (xs) => xs.map((x) => `<b>${escapeHtml(x)}</b>`).join(", ");
+    const lineas = [
+      `${fmtNum(r.docs)} documentos con etiquetas actualizadas (${fmtNum(r.puestas)} puestas, ${fmtNum(r.quitadas)} quitadas)`,
+      r.exp_creados.length && `Expedientes nuevos: ${lista(r.exp_creados)}`,
+      r.exp_actualizados.length && `Expedientes actualizados: ${lista(r.exp_actualizados)}`,
+      r.exp_eliminados.length && `Expedientes eliminados en el otro puesto (sus documentos no se tocan): ${lista(r.exp_eliminados)}`,
+      r.regla && "Se ha actualizado la regla de etiquetado automático de facturas",
+    ].filter(Boolean);
+    const pills = (xs) => (xs.length ? xs.map((n) => `<span class="tr-tag">${escapeHtml(n)}</span>`).join("") : '<span class="muted">sin etiquetas</span>');
+    const filas = (r.conflictos || []).map((c) => {
+      if (c.tipo === "documento") {
+        const nombre = escapeHtml(c.nombre || c.ruta_rel);
+        return `<tr><td>${c.doc_id ? `<a href="#" class="tr-doc" data-id="${c.doc_id}">${nombre}</a>` : nombre}
+          <div class="muted tr-ruta">${escapeHtml(c.ruta_rel)}</div></td>
+          <td>${pills(c.casa)}</td><td>${pills(c.oficina)}</td></tr>`;
+      }
+      const que = c.oficina === null ? "eliminado en el otro puesto" :
+        `${fmtNum(c.casa)} → ${fmtNum(c.oficina)} documentos${c.notas ? " · notas sustituidas" : ""}`;
+      const quit = (c.quitados || []).length
+        ? `<div class="muted tr-ruta">Quitados: ${c.quitados.map((x) => escapeHtml(x.split("/").pop())).join(" · ")}</div>` : "";
+      return `<tr><td><svg class="icon"><use href="#ico-briefcase"></use></svg> Expediente <b>${escapeHtml(c.nombre)}</b>${quit}</td>
+        <td colspan="2">${que}</td></tr>`;
+    });
+    const resto = r.conflictos_total - (r.conflictos || []).length;
+    body.innerHTML = `
+      <p>Recibido el <b>${fmtFechaHora(r.fecha)}</b> del puesto <b>${escapeHtml(r.puesto || "?")}</b>
+        (fuente «${escapeHtml(r.origen || "")}», publicado allí el ${fmtFechaHora(r.exportado_en)}).</p>
+      <ul class="tr-resumen">${lineas.map((l) => `<li>${l}</li>`).join("")}</ul>
+      ${r.conflictos_total ? `
+        <h4 class="tr-titulo">Cambios de este puesto sustituidos (${fmtNum(r.conflictos_total)})</h4>
+        <small class="form-help">Lo habías cambiado aquí desde el último traspaso y el otro puesto lo tenía distinto: manda el otro
+          puesto. Si quieres conservar lo de aquí, vuelve a ponerlo en el otro puesto (si no, el próximo traspaso lo quitará de nuevo).</small>
+        <table class="tr-tabla"><thead><tr><th>Documento</th><th>Tenía aquí</th><th>Queda (otro puesto)</th></tr></thead>
+          <tbody>${filas.join("")}</tbody></table>
+        ${resto > 0 ? `<div class="muted">… y ${fmtNum(resto)} más.</div>` : ""}`
+        : '<p class="tr-ok">✓ No se ha sustituido nada de lo que habías cambiado en este puesto.</p>'}`;
+  } catch (err) {
+    body.innerHTML = `<div class="muted">Error: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function closeTraspasoModal() {
+  document.getElementById("traspasoModal").style.display = "none";
+  document.getElementById("btnTraspaso").style.display = "none";
+  apiPost("/api/traspaso/visto", {}).catch(() => {});
+}
+
+function initTraspasoUI() {
+  document.getElementById("btnTraspaso").addEventListener("click", () => openTraspasoModal());
+  document.getElementById("btnCloseTraspaso").addEventListener("click", closeTraspasoModal);
+  document.getElementById("btnDoneTraspaso").addEventListener("click", closeTraspasoModal);
+  document.getElementById("traspasoBody").addEventListener("click", (e) => {
+    const a = e.target.closest(".tr-doc");
+    if (!a) return;
+    e.preventDefault();
+    document.getElementById("traspasoModal").style.display = "none"; // sin marcar como visto
+    selectDocument(parseInt(a.dataset.id, 10));
   });
 }

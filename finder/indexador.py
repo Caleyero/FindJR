@@ -23,8 +23,8 @@ import traceback
 from collections import Counter
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import autoetiquetas, duplicados, etiquetas, expedientes, ocr
-from .config import excluded_dirs, fuente, load_config, to_display_path, to_local_path
+from . import autoetiquetas, duplicados, etiquetas, expedientes, ocr, traspaso
+from .config import excluded_dirs, fuente, load_config, save_config, to_display_path, to_local_path
 from .db import get_conn, init_db, meta_set
 from .extraccion import es_pdf, extract_text
 
@@ -282,11 +282,31 @@ def sync(force_reindex: bool = False, fid: Optional[str] = None) -> Dict[str, An
         with conn:
             duplicados.refrescar_rutas(conn)
             meta_set(conn, "ultima_sync", datetime.datetime.now().isoformat(timespec="seconds"))
+        rol = traspaso.modo(fte)
+        if rol == "recibir":  # etiquetas y expedientes que publica el otro puesto (finder/traspaso.py)
+            try:
+                rec = traspaso.recibir(conn, fte)
+                if rec:
+                    if rec.get("regla"):  # la regla de etiquetado automático también viaja
+                        cfg = load_config()
+                        fuente(cfg, fid)["etiquetado_auto"] = autoetiquetas.normalizar(rec["regla"])
+                        save_config(cfg)
+                        fte = fuente(cfg, fid)
+                    res["traspaso"] = {k: rec[k] for k in ("docs", "puestas", "quitadas", "conflictos_total")}
+            except Exception as e:  # noqa: BLE001
+                traceback.print_exc()
+                res["traspaso_error"] = str(e)
         try:  # etiquetas automáticas por el nombre (nuevos, renombrados fuera de la app, regla cambiada)
             res["autoetiquetas"] = autoetiquetas.aplicar(conn, fte.get("etiquetado_auto"))
         except Exception as e:  # noqa: BLE001
             traceback.print_exc()
             res["autoetiquetas_error"] = str(e)
+        if rol == "publicar":
+            try:
+                res["traspaso_publicado"] = traspaso.publicar(conn, fte)
+            except Exception as e:  # noqa: BLE001
+                traceback.print_exc()
+                res["traspaso_error"] = str(e)
         conn.close()
         res["elapsed_sec"] = round(time.time() - t0, 1)
         _set_state(ultimo=res)

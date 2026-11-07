@@ -21,7 +21,7 @@ Se usa solo en el PC del usuario, con un favorito a `http://localhost:8766/`.
    tipos de documento, fechas «adivinadas» del texto ni lectura de dbGes.
    - **Etiquetas manuales (noviembre 2026, a petición del usuario):** compatibles con el principio
      porque las pone siempre el usuario. Nunca sugerir etiquetas ni inventar reglas por cuenta propia.
-     Planas (sin grupos) y de un solo puesto (sin sincronización entre equipos).
+     Planas (sin grupos). Entre puestos solo viajan en un sentido (ver «Traspaso entre puestos»).
    - **Etiquetado automático de facturas por el nombre del archivo (noviembre 2026, a petición del
      usuario)**: única excepción, porque la regla la configura él en Preferencias y se basa en lo que dice
      literalmente el nombre. Ver «Etiquetado automático» más abajo. El proveedor **no** se convierte en
@@ -61,6 +61,7 @@ finder/autoetiquetas.py Regla de facturas por el nombre del archivo (EMP_PROVEED
 finder/expedientes.py  Expedientes (nombre, notas, color) y sus documentos, en etiquetas_<fuente>.db
 finder/ocr.py          OCR de los escaneados con el OCR de Windows (ocr_windows.ps1) + caché ocr_cache.db
 finder/remoto.py       Acceso desde Internet: verificación del JWT de Cloudflare Access y lista blanca de rutas
+finder/traspaso.py     Etiquetas y expedientes de un puesto a otro (.finderjr/etiquetas.json en la carpeta)
 finder/duplicados.py   Duplicados exactos (SHA-256): huellas, promoción de copias, consolidación, listado
 static/                index.html, app.js, styles.css (estilo cBank)
 tools/probar_api.py    Prueba de humo contra el servidor en marcha
@@ -220,17 +221,29 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
   añadir los marcados o los resultados de la búsqueda actual y deja activo el filtro del expediente creado.
   Pastillas: borde izquierdo del color y fondo blanco (las etiquetas van rellenas).
 
-### Traspaso entre puestos (`tools/traspaso_etiquetas.py`, noviembre 2026, a petición del usuario)
-- Etiquetó en casa y a partir de entonces clasifica solo en la oficina: traspaso **puntual**, no sincronización
-  (las etiquetas siguen siendo de un solo puesto).
-- `exportar [fuente]` → `traspaso/etiquetas_<fuente>_<fecha>.json` (fuera de git: lleva rutas de documentos):
-  etiquetas manuales, rechazos, expedientes con sus documentos y la regla `etiquetado_auto`. Las automáticas
-  no viajan; la regla las vuelve a poner en el destino.
-- `importar_etiquetas.bat` (arrastrar el .json o dejarlo en `traspaso\`): detiene FinderJR, importa y lo
-  arranca. Elige la fuente con más rutas indexadas en común, enseña el resumen y pide «S». **Combina, nunca
-  borra**: etiquetas y expedientes por nombre, documentos por `ruta_rel`; tecla 1-9 solo si está libre.
-  Copia previa `etiquetas_<fuente>.antes-traspaso-<fecha>.db` y `finder_config.json.antes-traspaso-<fecha>`.
-  Es idempotente (repetirlo no duplica nada).
+### Traspaso entre puestos (`finder/traspaso.py`, noviembre 2026, a petición del usuario)
+- Caso: se clasifica en la oficina y **SyncBiblioteca** (`Aplicaciones\SyncBiblioteca`, cada noche a las 02:00 por
+  VPN, solo copia y en un sentido, todo el árbol) lleva la Biblioteca de la oficina a casa. No es sincronización
+  bidireccional: un puesto publica y el otro recibe.
+- Rol por fuente en Preferencias (`fuentes[i].traspaso` = `""` | `publicar` | `recibir`):
+  - **publicar** (oficina): al final de cada `sync` escribe `<carpeta>/.finderjr/etiquetas.json` (carpeta oculta)
+    con etiquetas **manuales**, rechazos, expedientes con sus documentos, la regla `etiquetado_auto` y el nombre del
+    equipo. Solo si cambia el contenido (firma sin la fecha), para que SyncBiblioteca no lo copie a diario. Viaja
+    con los archivos sin tocar SyncBiblioteca.
+  - **recibir** (casa): en cada `sync`, si cambia la huella del archivo, `espejo`: en cada documento que aparece en
+    él o en el anterior recibido, las etiquetas manuales pasan a ser las de la oficina; los expedientes de la
+    oficina quedan con sus documentos y notas (los que desaparecen allí se eliminan aquí, solo vínculos); los
+    rechazos igual; la regla se guarda en `finder_config.json`. Lo que solo existe en casa no se toca.
+  - **Conflicto** = algo cambiado en casa desde el último traspaso (comparando con `previo`) que la oficina tiene
+    distinto: se sustituye por lo de la oficina y se anota. La primera vez (sin `previo`) solo cuenta si casa
+    pierde algo.
+- Estado en `et.traspaso` (k/v: `huella`, `previo`, `resumen`), en `etiquetas_<fuente>.db`. Botón «Traspaso (N)»
+  de la cabecera (N = conflictos, ✓ si ninguno) mientras el resumen no está visto; ventana con el resumen y la
+  tabla de conflictos (clic en un documento = previsualizarlo). `GET /api/traspaso`, `POST /api/traspaso/visto`.
+- Traspaso puntual (lo que se usó la primera vez, casa → oficina): `tools/traspaso_etiquetas.py exportar` →
+  `traspaso/etiquetas_<fuente>_<fecha>.json` (fuera de git) e `importar_etiquetas.bat` en el destino, que detiene
+  FinderJR, **combina sin borrar** (elige la fuente con más rutas en común, resumen y «S»), hace copia
+  `*.antes-traspaso-<fecha>` y lo vuelve a arrancar. Mismo formato de archivo que el automático.
 
 ### Word y Excel (`finder/extraccion.py`, `extract_text` elige por extensión)
 - **docx**: cuerpo, encabezados, pies y notas (sin repetir bloques idénticos); un párrafo por línea y cada
@@ -299,12 +312,12 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
 Por el listener remoto solo se admiten los GET y los POST de `remoto.RUTAS_POST_REMOTAS`.
 GET `/api/info`, `/api/search`, `/api/status`, `/api/calendario`, `/api/config`, `/api/doc/<id>[/pdf|/page_image]`,
 `/api/export/csv`, `/api/export/pdf_bundle` (une hasta 300 PDF filtrados), `/api/etiquetas` (con recuentos),
-`/api/fuentes`, `/api/duplicados`, `/api/archivo/<id>/pdf` (también copias), `/api/expedientes` (con recuentos).
+`/api/fuentes`, `/api/duplicados`, `/api/traspaso`, `/api/archivo/<id>/pdf` (también copias), `/api/expedientes` (con recuentos).
 POST `/api/heartbeat`, `/api/sync`, `/api/open_location` (abre el Explorador en el archivo), `/api/open_file` (lo abre con su programa),
 `/api/layout` (guarda anchos de paneles en `finder_config.json`), `/api/config`,
 `/api/etiquetas` (crear), `/api/etiquetas/<id>` (nombre/color/tecla), `/api/etiquetas/<id>/borrar`,
 `/api/etiquetar` (`etiqueta_id`, `accion` poner|quitar, `doc_ids` o `busqueda`), `/api/doc/<id>/renombrar`, `/api/doc/<id>/eliminar {copias}`, `/api/doc/<id>/ocr`,
-`/api/duplicados/resolver {grupos: [{conservar, eliminar}]}`, `/api/duplicados/visto`, `/api/autoetiquetas/probar {fuente_id, regla}`,
+`/api/duplicados/resolver {grupos: [{conservar, eliminar}]}`, `/api/duplicados/visto`, `/api/traspaso/visto`, `/api/autoetiquetas/probar {fuente_id, regla}`,
 `/api/expedientes` (crear {nombre, notas, color}), `/api/expedientes/<id>` (modificar), `/api/expedientes/<id>/borrar`,
 `/api/expedientar` (`expediente_id`, `accion` poner|quitar, `doc_ids` o `busqueda`),
 `/api/fuente/activar {id}`, `/api/fuentes` (crear), `/api/fuentes/<id>` (modificar), `/api/fuentes/<id>/borrar`.

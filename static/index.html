@@ -165,6 +165,9 @@
       <button class="btn btn-secondary btn-dups solo-local" id="btnDuplicados" style="display: none;" title="Archivos idénticos byte a byte: solo se indexa uno de cada grupo. Revísalos y elimina las copias que sobren">
         <svg class="icon"><use href="#ico-copy"></use></svg> <span class="btn-label">Duplicados</span> <span class="dups-count" id="dupsCount">0</span>
       </button>
+      <button class="btn btn-secondary btn-traspaso solo-local" id="btnTraspaso" style="display: none;" title="Etiquetas y expedientes recibidos del otro puesto">
+        <svg class="icon"><use href="#ico-download"></use></svg> <span class="btn-label">Traspaso</span> <span class="dups-count" id="traspasoCount"></span>
+      </button>
       <button class="btn btn-secondary" id="btnSync" title="Buscar documentos nuevos o modificados en la Biblioteca">
         <svg class="icon"><use href="#ico-refresh"></use></svg> <span class="btn-label">Sincronizar</span>
       </button>
@@ -515,6 +518,18 @@
             <div class="auto-et-preview" id="prefAutoPreview" style="display: none;"></div>
           </div>
         </div>
+        <div class="form-group">
+          <label for="prefTraspaso"><svg class="icon icon-label"><use href="#ico-download"></use></svg> Etiquetas entre puestos</label>
+          <select id="prefTraspaso">
+            <option value="">No compartir</option>
+            <option value="publicar">Publicar: aquí se clasifica (p. ej. la oficina)</option>
+            <option value="recibir">Recibir: llegan del otro puesto (p. ej. casa)</option>
+          </select>
+          <small class="form-help" id="prefTraspasoHelp">Para dos puestos con la misma carpeta copiada en un solo sentido
+            (SyncBiblioteca). El que publica deja sus etiquetas manuales, expedientes y la regla de facturas en
+            <code>.finderjr\etiquetas.json</code> dentro de la carpeta; viaja con los archivos y el que recibe lo aplica al
+            sincronizar. En los documentos que vienen en él manda el otro puesto; lo que solo tengas aquí se conserva.</small>
+        </div>
         <div class="fuente-edit-foot">
           <button type="button" class="btn btn-sm btn-outline btn-delete" id="btnQuitarFuente">
             <svg class="icon"><use href="#ico-trash"></use></svg> Quitar esta fuente
@@ -590,6 +605,19 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-primary" id="btnDoneDups">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="traspasoModal" style="display: none;">
+    <div class="modal-dialog modal-traspaso">
+      <div class="modal-header">
+        <h3 class="modal-title"><svg class="icon"><use href="#ico-download"></use></svg> Traspaso de etiquetas</h3>
+        <button class="modal-close" id="btnCloseTraspaso">&times;</button>
+      </div>
+      <div class="modal-body" id="traspasoBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" id="btnDoneTraspaso">Entendido</button>
       </div>
     </div>
   </div>
