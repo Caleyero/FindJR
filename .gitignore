@@ -22,3 +22,7 @@ __pycache__/
 # Capturas y temporales
 captura*.jpg
 *.tmp
+
+# Exportaciones de etiquetas entre puestos (tools/traspaso_etiquetas.py): contienen rutas de documentos
+traspaso/
+*.antes-traspaso-*

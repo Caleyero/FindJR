@@ -220,6 +220,18 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
   añadir los marcados o los resultados de la búsqueda actual y deja activo el filtro del expediente creado.
   Pastillas: borde izquierdo del color y fondo blanco (las etiquetas van rellenas).
 
+### Traspaso entre puestos (`tools/traspaso_etiquetas.py`, noviembre 2026, a petición del usuario)
+- Etiquetó en casa y a partir de entonces clasifica solo en la oficina: traspaso **puntual**, no sincronización
+  (las etiquetas siguen siendo de un solo puesto).
+- `exportar [fuente]` → `traspaso/etiquetas_<fuente>_<fecha>.json` (fuera de git: lleva rutas de documentos):
+  etiquetas manuales, rechazos, expedientes con sus documentos y la regla `etiquetado_auto`. Las automáticas
+  no viajan; la regla las vuelve a poner en el destino.
+- `importar_etiquetas.bat` (arrastrar el .json o dejarlo en `traspaso\`): detiene FinderJR, importa y lo
+  arranca. Elige la fuente con más rutas indexadas en común, enseña el resumen y pide «S». **Combina, nunca
+  borra**: etiquetas y expedientes por nombre, documentos por `ruta_rel`; tecla 1-9 solo si está libre.
+  Copia previa `etiquetas_<fuente>.antes-traspaso-<fecha>.db` y `finder_config.json.antes-traspaso-<fecha>`.
+  Es idempotente (repetirlo no duplica nada).
+
 ### Word y Excel (`finder/extraccion.py`, `extract_text` elige por extensión)
 - **docx**: cuerpo, encabezados, pies y notas (sin repetir bloques idénticos); un párrafo por línea y cada
   fila de tabla en una línea con las celdas separadas por « | ». `num_paginas` = `<Pages>` de
