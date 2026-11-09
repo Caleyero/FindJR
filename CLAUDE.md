@@ -296,6 +296,11 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
   `excluye` (NOT IN). Máx. 10 palabras por campo y 4 frases.
 - Cada palabra se busca como prefijo (`"arrend"*`). `expand_numeric_variants`: `1224,00` ⇄ `1.224,00`.
   Los separadores se ignoran: `B-06976` genera `"B 06976"*` OR `"B06976"*`.
+- **Buscar en** (`donde` = `todo` | `nombre` | `contenido`, noviembre 2026, a petición del usuario): control
+  segmentado sobre los campos. `parse_search` envuelve la expresión en un filtro de columna FTS5
+  (`nombre : (...)` o `texto : (...)`), también la de exclusión; `todo` = las cuatro columnas (como antes).
+  «Nombre» es solo el nombre del archivo: ni la carpeta ni `otras_rutas` (darían aciertos por carpetas).
+  No se recuerda entre recargas; «Limpiar todo» lo vuelve a «Todo».
 - Relevancia: `bm25(documentos_fts, 8.0, 4.0, 1.0, 4.0)` (nombre, ruta, texto, rutas de las copias), con
   más peso para el nombre de archivo y la ruta que para el texto. Otras ordenaciones: fecha (por defecto descendente) y nombre.
 - Resaltado: `terms` se devuelve al cliente; el fragmento se localiza con `_fold` (sin acentos y con la

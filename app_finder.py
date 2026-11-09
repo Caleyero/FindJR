@@ -105,7 +105,18 @@ def _phrases(raw: str) -> List[str]:
     return [q.strip() for q in quoted if q.strip()] if quoted else [raw]
 
 
+# Dónde se busca (`donde`): todo (nombre, carpeta, texto y rutas de las copias), solo el nombre del
+# archivo o solo el contenido. Se aplica a los cuatro campos, también a «No contiene».
+COLUMNAS_DONDE = {"nombre": "nombre", "contenido": "texto"}
+
+
+def _en_columnas(expr: Optional[str], donde: str) -> Optional[str]:
+    col = COLUMNAS_DONDE.get(donde)
+    return f"{col} : ({expr})" if expr and col else expr
+
+
 def parse_search(params: Dict[str, str]) -> Dict[str, Any]:
+    donde = params.get("donde") or "todo"
     todas = (params.get("todas") or "").split()[:10]
     alguna = (params.get("alguna") or "").split()[:10]
     frases = _phrases(params.get("frase") or "")[:4]
@@ -135,8 +146,8 @@ def parse_search(params: Dict[str, str]) -> Dict[str, Any]:
         if f not in terms:
             terms.append(f)
     return {
-        "match": " AND ".join(pos) if pos else None,
-        "exclude": " OR ".join(exc) if exc else None,
+        "match": _en_columnas(" AND ".join(pos), donde) if pos else None,
+        "exclude": _en_columnas(" OR ".join(exc), donde) if exc else None,
         "terms": terms,
     }
 

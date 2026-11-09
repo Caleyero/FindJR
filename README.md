@@ -42,6 +42,8 @@ descartan los filtros de etiqueta y los documentos marcados.
 | Contiene esta frase exacta | Literal y en ese orden (varias frases entre comillas) |
 | No contiene ninguna de estas palabras | Descarta el documento si aparece cualquiera |
 
+- **Buscar en**: *Todo* (nombre, carpeta y contenido), *Nombre* (solo el nombre del archivo) o *Contenido*
+  (solo el texto del documento). Se aplica a los cuatro campos, también a «No contiene».
 - Sin distinguir mayúsculas ni acentos; las palabras se buscan por su comienzo (`arrend` → arrendamiento).
 - Cifras con o sin punto de miles (`1224,00` = `1.224,00`) y separadores indiferentes (`B-06976` = `B06976`).
 - Orden: relevancia (BM25, con más peso al nombre de archivo y a la carpeta) o fecha de modificación del archivo.

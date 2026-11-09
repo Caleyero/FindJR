@@ -385,6 +385,10 @@ textarea:focus {
   border: 1px solid #e2e8f0;
 }
 
+.segmented-control.seg-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .seg-btn {
   background: transparent;
   border: none;

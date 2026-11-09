@@ -10,6 +10,7 @@ const state = {
   alguna: "",
   frase: "",
   excluye: "",
+  donde: "todo", // todo | nombre | contenido
   sort_by: "relevancia",
   limit: 200,
   offset: 0,
@@ -188,12 +189,22 @@ function hasSearch() {
 function searchParamsObject() {
   const o = {};
   SEARCH_KEYS.forEach((k) => state[k].trim() && (o[k] = state[k].trim()));
+  if (state.donde !== "todo") o.donde = state.donde;
   if (state.filtroEt.size) o.et = [...state.filtroEt].join(",");
   if (state.filtroEtx.size) o.etx = [...state.filtroEtx].join(",");
   if (state.sinEt) o.sin_et = "1";
   if (state.filtroExp) o.exp = String(state.filtroExp);
   if (state.fecha) o.fecha = state.fecha;
   return o;
+}
+
+function setDonde(donde) {
+  state.donde = donde;
+  document.querySelectorAll("#dondeControl .seg-btn").forEach((b) => {
+    const on = b.dataset.donde === donde;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-checked", on ? "true" : "false");
+  });
 }
 
 function hasTagFilter() {
@@ -948,6 +959,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       inp.focus();
     });
   });
+  // Dónde buscar: todo, solo el nombre del archivo o solo el contenido
+  document.querySelectorAll("#dondeControl .seg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (state.donde === btn.dataset.donde) return;
+      setDonde(btn.dataset.donde);
+      if (hasSearch()) runSearch(true);
+    });
+  });
   document.getElementById("btnResetFilters").addEventListener("click", () => {
     document.querySelectorAll(".search-field").forEach((inp) => {
       inp.value = "";
@@ -958,6 +977,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     state.sinEt = false;
     state.filtroExp = null;
     state.fecha = "";
+    setDonde("todo");
     renderTagFilters();
     renderExpList();
     runSearch(true);

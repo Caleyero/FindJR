@@ -202,6 +202,15 @@
       <div class="filters-body">
         <form id="searchForm" autocomplete="off" onsubmit="return false;">
           <div class="filter-group">
+            <label>Buscar en</label>
+            <div class="segmented-control seg-3" id="dondeControl" role="radiogroup" aria-label="Buscar en">
+              <button type="button" class="seg-btn active" data-donde="todo" role="radio" aria-checked="true" title="Nombre, carpeta y contenido">Todo</button>
+              <button type="button" class="seg-btn" data-donde="nombre" role="radio" aria-checked="false" title="Solo el nombre del archivo">Nombre</button>
+              <button type="button" class="seg-btn" data-donde="contenido" role="radio" aria-checked="false" title="Solo el texto del documento">Contenido</button>
+            </div>
+          </div>
+
+          <div class="filter-group">
             <label for="qTodas"><svg class="icon icon-label"><use href="#ico-search"></use></svg> Contiene todas estas palabras</label>
             <div class="search-input-wrap">
               <input type="text" id="qTodas" class="search-field" data-key="todas" placeholder="Ej: davo pantalón 2023" />
