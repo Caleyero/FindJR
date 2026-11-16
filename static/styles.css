@@ -2730,3 +2730,15 @@ body.remoto .prev-copias {
 .muted {
   color: #64748b;
 }
+
+/* «Traer de la oficina» mientras SyncBiblioteca copia e indexa (finder/origen.py) */
+#btnOrigen.ocupado {
+  cursor: progress;
+  opacity: 0.85;
+}
+#btnOrigen.ocupado .icon {
+  animation: origen-pulso 1.2s ease-in-out infinite;
+}
+@keyframes origen-pulso {
+  50% { transform: translateY(2px); }
+}

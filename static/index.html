@@ -168,6 +168,9 @@
       <button class="btn btn-secondary btn-traspaso solo-local" id="btnTraspaso" style="display: none;" title="Etiquetas y expedientes recibidos del otro puesto">
         <svg class="icon"><use href="#ico-download"></use></svg> <span class="btn-label">Traspaso</span> <span class="dups-count" id="traspasoCount"></span>
       </button>
+      <button class="btn btn-secondary" id="btnOrigen" style="display: none;" title="Copiar ahora de la oficina los archivos nuevos o modificados (SyncBiblioteca, por VPN) e indexarlos, sin esperar a la copia de las 02:00">
+        <svg class="icon"><use href="#ico-download"></use></svg> <span class="btn-label" id="btnOrigenLabel">Traer de la oficina</span>
+      </button>
       <button class="btn btn-secondary" id="btnSync" title="Buscar documentos nuevos o modificados en la Biblioteca">
         <svg class="icon"><use href="#ico-refresh"></use></svg> <span class="btn-label">Sincronizar</span>
       </button>
@@ -538,6 +541,15 @@
             (SyncBiblioteca). El que publica deja sus etiquetas manuales, expedientes y la regla de facturas en
             <code>.finderjr\etiquetas.json</code> dentro de la carpeta; viaja con los archivos y el que recibe lo aplica al
             sincronizar. En los documentos que vienen en él manda el otro puesto; lo que solo tengas aquí se conserva.</small>
+        </div>
+        <div class="form-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="prefTraerOrigen" />
+            Botón «Traer de la oficina»
+          </label>
+          <small class="form-help">Solo en el puesto que recibe la carpeta con SyncBiblioteca: muestra un botón que hace la
+            copia ahora (VPN incluida) en vez de esperar a la de las 02:00, y después indexa lo copiado. Necesita el
+            servicio de SyncBiblioteca en marcha (<code>127.0.0.1:7272</code>). También funciona desde el móvil.</small>
         </div>
         <div class="fuente-edit-foot">
           <button type="button" class="btn btn-sm btn-outline btn-delete" id="btnQuitarFuente">

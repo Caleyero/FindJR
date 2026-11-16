@@ -17,6 +17,7 @@ Los formatos antiguos `.doc`/`.xls` no se leen.
 - **Windows (doble clic)**: `iniciar_finderjr.bat` (sin consola). Abre el navegador y, mientras haya
   una pestaña abierta, sincroniza la Biblioteca cada `sync_interval_min` minutos (10 por defecto).
 - **Favorito en el navegador (recomendado)**: `menu.bat` → opción 10, o `arranque_automatico.ps1 -Accion Instalar`. Crea un acceso directo en la carpeta Inicio de Windows que arranca FinderJR en segundo plano al iniciar sesión (sin navegador y sin apagarse al cerrar la pestaña). Desde entonces basta con el favorito `http://localhost:8766/`. Tras actualizar el código: opción 13 (reiniciar). `-Accion Quitar|Iniciar|Detener|Estado` para el resto.
+- **Sin iniciar sesión** (para el acceso desde Internet): `menu.bat` → opción 14 (pide permisos de administrador). Crea la tarea programada «FinderJR sin sesion», que arranca FinderJR al encender el PC aunque nadie entre en Windows (p. ej. tras reiniciar por actualizaciones) y lo vuelve a arrancar cada 10 min si no está en marcha. Al iniciar sesión, el acceso directo de Inicio lo pasa a la sesión del usuario. Opción 15 para quitarla.
 - **Terminal**: `python app_finder.py` (`--no-browser`, `--no-auto-shutdown`).
 - **Solo indexar**: `python -m finder.indexador` (fuente activa; `--fuente <id>` otra; `--full` desde cero).
   Detener antes la instancia en segundo plano.
@@ -32,6 +33,9 @@ descartan los filtros de etiqueta y los documentos marcados.
 - Se crean, renombran y quitan en **Preferencias** (carpeta, subcarpetas y carpetas excluidas de cada una).
 - Todas se sincronizan en segundo plano; quitar una borra su índice y conserva sus etiquetas.
 - Si otra pestaña cambia de fuente, esta se pone al día sola y nunca modifica la fuente equivocada.
+- **Traer de la oficina** (solo en el puesto que recibe la carpeta con SyncBiblioteca): casilla en Preferencias de la
+  fuente. Muestra un botón en la cabecera que hace la copia por VPN en ese momento, sin esperar a la de las 02:00,
+  e indexa lo copiado. Necesita el servicio de SyncBiblioteca (`127.0.0.1:7272`). Funciona también desde el móvil.
 
 ## Búsqueda
 

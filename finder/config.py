@@ -21,7 +21,9 @@ ETIQUETAS_DIR = os.environ.get("FINDERJR_ETIQUETAS_DIR") or BASE_DIR
 COLORES_FUENTE = ["#0f766e", "#1d4ed8", "#7c3aed", "#b45309", "#be123c", "#4d7c0f"]
 
 # Valores de una fuente nueva. Carpetas (nombre de cualquier nivel) que no se indexan: excluded_dirs
-_FUENTE_BASE: Dict[str, Any] = {"biblioteca": "", "include_subfolders": True, "excluded_dirs": ["dbGes26_Backup"]}
+_FUENTE_BASE: Dict[str, Any] = {"biblioteca": "", "include_subfolders": True, "excluded_dirs": ["dbGes26_Backup"],
+                                 # Botón «Traer de la oficina» (SyncBiblioteca a demanda, finder/origen.py)
+                                 "traer_origen": False}
 _LEGADO_BIBLIOTECA = r"C:\Users\ofici\Documents\Biblioteca"
 
 DEFAULT_CONFIG: Dict[str, Any] = {
@@ -39,6 +41,8 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "col_origen_px": 200,
     },
     # Acceso desde Internet (Cloudflare Tunnel + Access). Segundo listener en 127.0.0.1:puerto; ver finder/remoto.py
+    # Servicio HTTP de SyncBiblioteca para «Traer de la oficina» (solo el puesto que recibe la carpeta)
+    "origen_url": "http://127.0.0.1:7272",
     "remoto": {
         "activo": False,
         "puerto": 8767,

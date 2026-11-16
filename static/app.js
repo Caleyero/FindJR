@@ -542,6 +542,7 @@ async function pollStatus() {
     if (estado.activa && state.fuente && estado.activa !== state.fuente && !state.renaming) return loadInfo();
     updateIndexProgress(estado);
     seguirOcr(estado.ocr);
+    seguirOrigen(estado.origen);
     if (state.wasIndexing && !estado.activo && !state.renaming) {
       const u = estado.ultimo || {};
       if (u.status === "ok" && (u.added || u.updated || u.removed || u.duplicados)) {
@@ -592,6 +593,40 @@ async function triggerSync(payload = {}) {
   updateIndexProgress(data.estado || { activo: true, mensaje: "Iniciando…" });
 }
 
+// Copia a demanda desde la oficina con SyncBiblioteca (finder/origen.py)
+async function traerOrigen() {
+  try {
+    const data = await apiPost("/api/origen/traer", {});
+    if (!data.started) showToast("Ya se está trayendo de la oficina.");
+    else showToast("Conectando con la oficina (VPN) y copiando lo nuevo… Puede tardar un par de minutos.", 5000);
+    seguirOrigen(data.origen);
+  } catch (err) {
+    showToast(err.message, 7000);
+  }
+}
+
+function seguirOrigen(o) {
+  if (!o) return;
+  const btn = document.getElementById("btnOrigen");
+  const label = document.getElementById("btnOrigenLabel");
+  btn.disabled = !!o.fase;
+  btn.classList.toggle("ocupado", !!o.fase);
+  label.textContent = o.fase === "copiando" ? "Copiando de la oficina…" : o.fase === "indexando" ? "Indexando lo copiado…" : "Traer de la oficina";
+  if (state.origenFase && !o.fase && o.resultado) {
+    const r = o.resultado;
+    if (r.status === "ok") {
+      showToast(
+        `Copia desde la oficina terminada: ${fmtNum(r.copiados)} ${r.copiados === 1 ? "archivo nuevo o modificado" : "archivos nuevos o modificados"}` +
+          (r.errores ? ` · ${fmtNum(r.errores)} con error (ver logs de SyncBiblioteca)` : "") + (r.aviso ? `. ${r.aviso}` : "."),
+        r.errores || r.aviso ? 8000 : 5000
+      );
+    } else {
+      showToast(`No se ha podido traer de la oficina: ${r.error}`, 9000);
+    }
+  }
+  state.origenFase = o.fase || null;
+}
+
 // ============================================================================
 // PREFERENCIAS
 // ============================================================================
@@ -640,6 +675,7 @@ function prefsLeerFormulario() {
   f.excluded_dirs = readCatalogList("excludedListContainer", "newExcludedInput");
   f.etiquetado_auto = autoLeerFormulario();
   f.traspaso = document.getElementById("prefTraspaso").value;
+  f.traer_origen = document.getElementById("prefTraerOrigen").checked;
 }
 
 const AUTO_DEFECTO = { activo: false, etiqueta_factura: "Factura", empresas: [] };
@@ -750,6 +786,7 @@ function prefsMostrarFuente(id) {
   (f.excluded_dirs || []).forEach((d) => appendCatalogRow("excludedListContainer", d));
   autoMostrar(f.etiquetado_auto);
   document.getElementById("prefTraspaso").value = f.traspaso || "";
+  document.getElementById("prefTraerOrigen").checked = !!f.traer_origen;
   const orig = prefs.originales[id] || {};
   const st = document.getElementById("prefFolderStatus");
   if (!f.biblioteca) st.textContent = "Indica la carpeta de esta fuente (ruta local o de red).";
@@ -800,7 +837,7 @@ async function openPrefsModal(fid = null) {
     document.getElementById("prefInterval").value = (cfgData.config || {}).sync_interval_min || 10;
     prefs.fuentes = fData.items.map((f) => ({ id: f.id, nombre: f.nombre, color: f.color, biblioteca: f.biblioteca,
       include_subfolders: f.include_subfolders, excluded_dirs: f.excluded_dirs, etiquetado_auto: autoNormal(f.etiquetado_auto),
-      traspaso: f.traspaso || "" }));
+      traspaso: f.traspaso || "", traer_origen: !!f.traer_origen }));
     prefs.originales = Object.fromEntries(fData.items.map((f) => [f.id, JSON.parse(JSON.stringify(f))]));
     prefs.sel = null;
     prefsMostrarFuente(typeof fid === "string" ? fid : fData.activa);
@@ -867,6 +904,7 @@ async function savePrefs() {
               "Los documentos no se tocan.\n\n¿Continuar?")) return;
         cambios.traspaso = f.traspaso;
       }
+      if (!!f.traer_origen !== !!o.traer_origen) cambios.traer_origen = !!f.traer_origen;
       if (Object.keys(cambios).length) await apiPost(`/api/fuentes/${f.id}`, cambios);
     }
     await apiPost("/api/config", { sync_interval_min: parseInt(document.getElementById("prefInterval").value, 10) || 10 });
@@ -1120,6 +1158,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Barra superior
   document.getElementById("btnSync").addEventListener("click", () => triggerSync({}));
+  document.getElementById("btnOrigen").addEventListener("click", traerOrigen);
   document.getElementById("btnExportCsv").addEventListener("click", () => {
     window.location.href = `/api/export/csv?${buildQueryParams().toString()}`;
   });
@@ -2289,6 +2328,7 @@ async function aplicarFuente(info) {
   document.querySelector(".brand-title").textContent = `FinderJR · ${f.nombre}`;
   document.title = `FinderJR · ${f.nombre}`;
   renderFuenteSwitch(info.fuentes);
+  document.getElementById("btnOrigen").style.display = f.traer_origen ? "" : "none";
   if (!cambia) return false;
   if (!primera) showToast(`Fuente activa: ${f.nombre} (se cambió en otra pestaña).`, 5000);
   await entrarEnFuente(info);

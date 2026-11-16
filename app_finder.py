@@ -37,7 +37,7 @@ if sys.stderr is None:
 
 import fitz  # PyMuPDF
 
-from finder import autoetiquetas, config, duplicados, etiquetas, expedientes, indexador, ocr, remoto, traspaso
+from finder import autoetiquetas, config, duplicados, etiquetas, expedientes, indexador, ocr, origen, remoto, traspaso
 from finder.config import BASE_DIR, fuente, load_config, save_config, to_display_path
 from finder.db import borrar_indice, get_conn, init_db, meta_get, meta_set
 from finder.extraccion import SEPARADOR_PAGINA, es_pdf
@@ -329,7 +329,7 @@ class FuenteCambiada(Exception):
 
 
 def _fuente_publica(fte: Dict[str, Any]) -> Dict[str, Any]:
-    return {k: fte.get(k) for k in ("id", "nombre", "color")}
+    return {k: fte.get(k) for k in ("id", "nombre", "color", "traer_origen")}
 
 
 def fuentes_listar() -> Dict[str, Any]:
@@ -393,6 +393,8 @@ def fuente_modificar(fid: str, payload: Dict[str, Any]) -> Dict[str, Any]:
         if rol not in traspaso.MODOS:
             raise ValueError("Opción de traspaso no válida.")
         f["traspaso"] = rol
+    if "traer_origen" in payload:
+        f["traer_origen"] = bool(payload["traer_origen"])
     save_config(cfg)
     indexador.start_sync_async(esperar=True, fid=fid)
     return f
@@ -729,7 +731,8 @@ class Handler(BaseHTTPRequestHandler):
             if route == "/api/search":
                 return self.send_json(query_documents(params))
             if route == "/api/status":
-                return self.send_json(dict(indexador.get_state(), activa=config.fuente_activa_id(), ocr=ocr.estado()))
+                return self.send_json(dict(indexador.get_state(), activa=config.fuente_activa_id(), ocr=ocr.estado(),
+                                           origen=origen.estado()))
             if route == "/api/calendario":
                 return self.send_json(calendario(params))
             if route == "/api/config":
@@ -856,12 +859,16 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json(fuente_quitar(m.group(1)))
                 return self.send_json(fuente_modificar(m.group(1), payload))
 
-            if route.startswith(("/api/sync", "/api/open_location", "/api/open_file", "/api/etiquet", "/api/expedient", "/api/doc/", "/api/duplicados", "/api/traspaso")):
+            if route.startswith(("/api/sync", "/api/open_location", "/api/open_file", "/api/etiquet", "/api/expedient", "/api/doc/", "/api/duplicados", "/api/traspaso",
+                                 "/api/origen")):
                 self._comprobar_fuente(payload)
 
             if route == "/api/sync":
                 started = indexador.start_sync_async(force_reindex=bool(payload.get("force_reindex")))
                 return self.send_json({"started": started, "estado": indexador.get_state()})
+
+            if route == "/api/origen/traer":
+                return self.send_json(origen.traer(config.fuente_activa_id()))
 
             if route == "/api/open_location":
                 if payload.get("archivo_id"):

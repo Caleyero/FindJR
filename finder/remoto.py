@@ -31,6 +31,7 @@ RUTAS_POST_REMOTAS = {
     "/api/expedientes",     # crear expediente (modificar o eliminar: solo en el PC)
     "/api/fuente/activar",
     "/api/sync",
+    "/api/origen/traer",    # copia a demanda desde la oficina (SyncBiblioteca)
 }
 
 _MARGEN_S = 60          # tolerancia de reloj para exp / nbf / iat

@@ -39,7 +39,7 @@ Se usa solo en el PC del usuario, con un favorito a `http://localhost:8766/`.
 4. **Solo local, sin servidor.** Se estudió desplegarlo en SERVER2022 como CVS-Web (servicio NSSM,
    puerto propio, `--server` con `0.0.0.0`…) y el usuario lo **descartó** por simplicidad. En su lugar:
    arranque automático al iniciar sesión en Windows en segundo plano permanente
-   (`arranque_automatico.ps1`, opciones 10-13 de `menu.bat`). Escucha solo en `127.0.0.1`.
+   (`arranque_automatico.ps1`, opciones 10-13 de `menu.bat`; 14-15, sin iniciar sesión). Escucha solo en `127.0.0.1`.
    - **Acceso desde Internet (noviembre 2026, a petición del usuario)**: en el PC de casa (`jorge`, el
      mini PC con Docker de `Aplicaciones\Webserver`) sustituye a Oráculo en `https://oraculo.noobe.org`
      para consultar desde el móvil. Ver «Acceso desde Internet» más abajo. Sigue sin `0.0.0.0` ni servicio.
@@ -62,6 +62,7 @@ finder/expedientes.py  Expedientes (nombre, notas, color) y sus documentos, en e
 finder/ocr.py          OCR de los escaneados con el OCR de Windows (ocr_windows.ps1) + caché ocr_cache.db
 finder/remoto.py       Acceso desde Internet: verificación del JWT de Cloudflare Access y lista blanca de rutas
 finder/traspaso.py     Etiquetas y expedientes de un puesto a otro (.finderjr/etiquetas.json en la carpeta)
+finder/origen.py       «Traer de la oficina»: copia a demanda con el servicio de SyncBiblioteca y sincroniza
 finder/duplicados.py   Duplicados exactos (SHA-256): huellas, promoción de copias, consolidación, listado
 static/                index.html, app.js, styles.css (estilo cBank)
 tools/probar_api.py    Prueba de humo contra el servidor en marcha
@@ -107,8 +108,14 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
   etiquetas, abrir ubicación); «Abrir» de Word/Excel descarga el archivo.
 - Configuración por puesto: `"remoto": {"activo", "puerto": 8767, "cf_team", "cf_aud", "emails"}`
   (desactivado por defecto: el PC de la oficina no cambia). Tras cambiarla, reiniciar (opción 13).
-- Requisitos: FinderJR en segundo plano permanente y sesión de Windows iniciada (Docker arranca sin
-  sesión, FinderJR no). En el propio PC lo normal es `http://localhost:8766` (sin Access, todos los
+- Requisitos: FinderJR en segundo plano permanente. **Sin sesión de Windows** (noviembre 2026, a petición
+  del usuario: tras reiniciar por actualizaciones no había acceso desde fuera): tarea programada
+  «FinderJR sin sesion» (opción 14 de `menu.bat`, `arranque_automatico.ps1 -Accion InstalarTarea`, se eleva con
+  UAC). S4U (sin guardar contraseña; sin acceso a red, así que las fuentes deben ser locales), `pythonw` directo,
+  disparadores «al iniciar el sistema» (+30 s) y cada 10 min como vigilancia (si el puerto ya está ocupado,
+  `main()` sale al momento). Corre en la **sesión 0, sin escritorio**: «Abrir»/«Abrir ubicación» no se verían, así
+  que el acceso directo de Inicio (`finderjr_sesion.vbs` → `-Accion Relevo`) detiene la instancia de otra sesión y
+  arranca una en la del usuario. Al cerrar sesión, la vigilancia la vuelve a arrancar en la sesión 0. En el propio PC lo normal es `http://localhost:8766` (sin Access, todos los
   permisos). Se quitó `127.0.0.1 oraculo.noobe.org` del `hosts` de Windows (copia en
   `hosts.antes-finderjr`): con esa línea se iba directo a NPM sin pasar por Access y daba 403.
 - Interfaz móvil (`@media (max-width: 760px)`): un panel cada vez (`body[data-vista]`, barra
@@ -240,6 +247,15 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
 - Estado en `et.traspaso` (k/v: `huella`, `previo`, `resumen`), en `etiquetas_<fuente>.db`. Botón «Traspaso (N)»
   de la cabecera (N = conflictos, ✓ si ninguno) mientras el resumen no está visto; ventana con el resumen y la
   tabla de conflictos (clic en un documento = previsualizarlo). `GET /api/traspaso`, `POST /api/traspaso/visto`.
+- **Traer de la oficina a demanda** (`finder/origen.py`, noviembre 2026, a petición del usuario): en casa, botón de la
+  cabecera que lanza la copia de SyncBiblioteca sin esperar a las 02:00. Se activa por fuente
+  (`fuentes[i].traer_origen`, casilla en Preferencias; solo en la Profesional de casa, nunca en la oficina).
+  `POST /api/origen/traer` → `POST <origen_url>/sync` (servicio `sync_service.py` de SyncBiblioteca,
+  `origen_url` global = `http://127.0.0.1:7272`); un hilo sondea `GET /status` cada 5 s y al terminar bien llama a
+  `indexador.sync(fid)` (indexa lo copiado y aplica el traspaso de etiquetas si llegó). Estado en `/api/status` →
+  `origen` (`fase` copiando|indexando, `resultado`); la UI cambia el texto del botón y avisa al acabar.
+  Permitido desde el móvil (`RUTAS_POST_REMOTAS`). SyncBiblioteca tiene un cerrojo de archivo
+  (`logs/.sync.lock`) para que la copia a demanda y la de las 02:00 no coincidan (devuelve `busy`).
 - Traspaso puntual (lo que se usó la primera vez, casa → oficina): `tools/traspaso_etiquetas.py exportar` →
   `traspaso/etiquetas_<fuente>_<fecha>.json` (fuera de git) e `importar_etiquetas.bat` en el destino, que detiene
   FinderJR, **combina sin borrar** (elige la fuente con más rutas en común, resumen y «S»), hace copia
@@ -324,7 +340,7 @@ POST `/api/heartbeat`, `/api/sync`, `/api/open_location` (abre el Explorador en 
 `/api/etiquetar` (`etiqueta_id`, `accion` poner|quitar, `doc_ids` o `busqueda`), `/api/doc/<id>/renombrar`, `/api/doc/<id>/eliminar {copias}`, `/api/doc/<id>/ocr`,
 `/api/duplicados/resolver {grupos: [{conservar, eliminar}]}`, `/api/duplicados/visto`, `/api/traspaso/visto`, `/api/autoetiquetas/probar {fuente_id, regla}`,
 `/api/expedientes` (crear {nombre, notas, color}), `/api/expedientes/<id>` (modificar), `/api/expedientes/<id>/borrar`,
-`/api/expedientar` (`expediente_id`, `accion` poner|quitar, `doc_ids` o `busqueda`),
+`/api/expedientar` (`expediente_id`, `accion` poner|quitar, `doc_ids` o `busqueda`), `/api/origen/traer`,
 `/api/fuente/activar {id}`, `/api/fuentes` (crear), `/api/fuentes/<id>` (modificar), `/api/fuentes/<id>/borrar`.
 
 ### Ciclo de vida del proceso
