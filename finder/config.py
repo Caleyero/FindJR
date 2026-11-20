@@ -139,6 +139,12 @@ def _normalizar_fuentes(cfg: Dict[str, Any]) -> bool:
         if not f.get("color"):
             f["color"] = COLORES_FUENTE[i % len(COLORES_FUENTE)]
             cambiado = True
+    # Configuraciones guardadas antes de leer Word/Excel conservaban el antiguo valor por defecto
+    # (solo PDF) y nunca los indexaban. No hay interfaz para cambiarlo, así que se actualiza.
+    exts = [str(e).lower() for e in cfg.get("extensions") or []]
+    if exts == [".pdf"]:
+        cfg["extensions"] = list(DEFAULT_CONFIG["extensions"])
+        cambiado = True
     if cfg.get("fuente_activa") not in [f["id"] for f in cfg["fuentes"]]:
         cfg["fuente_activa"] = cfg["fuentes"][0]["id"]
         cambiado = True
