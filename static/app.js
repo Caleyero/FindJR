@@ -421,14 +421,8 @@ async function selectDocument(docId, scrollIntoView = true) {
     if (state.selectedDocId !== docId) return;
     state.selectedDoc = doc;
 
-    document.getElementById("prevCategoria").textContent = doc.carpeta;
     document.getElementById("prevTitle").textContent = doc.nombre;
-    document.getElementById("prevTitle").title = state.remoto ? doc.nombre : "Doble clic para cambiar el nombre";
-    document.getElementById("prevSubtitle").textContent = [
-      `Modificado ${formatDateFromEpoch(doc.mtime)}`,
-      fmtPaginas(doc, false),
-      doc.ruta_rel,
-    ].join("  ·  ");
+    pintarDatosDoc(doc);
     renderPreviewTags();
     renderPreviewCopias();
     document.getElementById("previewToolbar").style.display = "flex";
@@ -501,6 +495,14 @@ function updatePreviewPane() {
       : !pdf ? "(El documento no contiene texto: puede que solo tenga imágenes)" : "");
     document.getElementById("extractedTextBox").innerHTML = highlightText(txt, state.terms);
   }
+}
+
+// Con un documento abierto no se muestran la carpeta ni la línea de datos (fecha, páginas, ruta), para dejar
+// más alto a la página: van en la descripción emergente del nombre y en la pestaña «Texto»
+function pintarDatosDoc(doc) {
+  document.getElementById("prevCategoria").style.display = document.getElementById("prevSubtitle").style.display = "none";
+  const datos = [`Modificado ${formatDateFromEpoch(doc.mtime)}`, fmtPaginas(doc, false), doc.ruta_rel].join("  ·  ");
+  document.getElementById("prevTitle").title = state.remoto ? datos : `${datos}\nDoble clic para cambiar el nombre`;
 }
 
 function applyZoom() {
@@ -2212,11 +2214,7 @@ function applyRenamed(doc) {
   if (state.selectedDoc && state.selectedDoc.id === doc.id) {
     Object.assign(state.selectedDoc, doc);
     document.getElementById("prevTitle").textContent = doc.nombre;
-    document.getElementById("prevSubtitle").textContent = [
-      `Modificado ${formatDateFromEpoch(doc.mtime)}`,
-      fmtPaginas(state.selectedDoc, false),
-      doc.ruta_rel,
-    ].join("  ·  ");
+    pintarDatosDoc(state.selectedDoc);
     if (state.activeTab === "text" || !esPdf(state.selectedDoc)) updatePreviewPane();
   }
 }
@@ -2390,6 +2388,7 @@ function resetPreview() {
   document.getElementById("highlightImg").removeAttribute("src");
   document.getElementById("previewPlaceholder").style.display = "";
   document.getElementById("prevCategoria").textContent = "Selecciona un documento";
+  document.getElementById("prevCategoria").style.display = document.getElementById("prevSubtitle").style.display = "";
   document.getElementById("prevTitle").textContent = "Haz clic en cualquier fila del listado para previsualizar el documento";
   document.getElementById("prevTitle").title = "";
   document.getElementById("prevSubtitle").textContent = "Puedes usar las teclas ↑ y ↓ del teclado para recorrer los resultados rápidamente.";
