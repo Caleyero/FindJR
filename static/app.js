@@ -406,6 +406,7 @@ function renderGridRows() {
 // ============================================================================
 
 async function selectDocument(docId, scrollIntoView = true) {
+  if (anot.activo && docId !== state.selectedDocId && !(await salirAnotar())) return;
   state.selectedDocId = docId;
   state.currentDocPage = 1;
   document.querySelectorAll("#resultsTbody tr[data-id]").forEach((tr) => {
@@ -468,19 +469,22 @@ function updatePreviewPane() {
     b.classList.toggle("active", b.dataset.tab === tab);
   });
 
+  document.getElementById("btnAnotar").style.display = pdf && !state.remoto ? "" : "none";
   if (tab === "highlight") {
     paneHighlight.style.display = "block";
     bar.style.display = "flex";
     document.getElementById("docPageIndicator").textContent = `Página ${state.currentDocPage} de ${doc.num_paginas}`;
     document.getElementById("btnPrevDocPage").disabled = state.currentDocPage <= 1;
     document.getElementById("btnNextDocPage").disabled = state.currentDocPage >= doc.num_paginas;
-    document.getElementById("highlightImg").src = `/api/doc/${doc.id}/page_image?page=${state.currentDocPage}${termsQuery()}`;
+    const v = `&v=${doc.size || 0}${anot.activo ? "&sin_anot=1" : ""}`;
+    document.getElementById("highlightImg").src = `/api/doc/${doc.id}/page_image?page=${state.currentDocPage}${termsQuery()}${v}`;
     applyZoom();
+    if (anot.activo && (anot.docId !== doc.id || anot.page !== state.currentDocPage)) cargarAnot();
   } else if (tab === "pdf") {
     panePdf.style.display = "block";
     bar.style.display = "none";
     const iframe = document.getElementById("pdfIframe");
-    const target = `/api/doc/${doc.id}/pdf?${fuenteQuery().slice(1)}`;
+    const target = `/api/doc/${doc.id}/pdf?v=${doc.size || 0}${fuenteQuery()}`;
     if (!iframe.src.endsWith(target)) iframe.src = target;
   } else {
     paneText.style.display = "block";
@@ -501,12 +505,14 @@ function updatePreviewPane() {
 
 function applyZoom() {
   const img = document.getElementById("highlightImg");
+  const stage = document.getElementById("pageStage");
   if (state.zoomPercent === 100) {
-    img.style.maxWidth = "100%";
-    img.style.width = "auto";
+    stage.style.maxWidth = img.style.maxWidth = "100%";
+    stage.style.width = img.style.width = "auto";
   } else {
-    img.style.maxWidth = "none";
-    img.style.width = `${state.zoomPercent}%`;
+    stage.style.maxWidth = img.style.maxWidth = "none";
+    stage.style.width = `${state.zoomPercent}%`;
+    img.style.width = "100%";
   }
   document.getElementById("btnZoomReset").textContent = `${state.zoomPercent}%`;
 }
@@ -1058,19 +1064,22 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Pestañas y navegación del visor
   document.querySelectorAll(".view-tabs .tab-btn").forEach((btn) => {
     btn.dataset.titulo = btn.title;
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", async () => {
       if (btn.disabled) return;
+      if (anot.activo && btn.dataset.tab !== "highlight" && !(await salirAnotar())) return;
       state.activeTab = btn.dataset.tab;
       updatePreviewPane();
     });
   });
-  document.getElementById("btnPrevDocPage").addEventListener("click", () => {
+  document.getElementById("btnPrevDocPage").addEventListener("click", async () => {
+    if (anot.activo && !(await guardarAnotPendiente())) return;
     if (state.currentDocPage > 1) {
       state.currentDocPage--;
       updatePreviewPane();
     }
   });
-  document.getElementById("btnNextDocPage").addEventListener("click", () => {
+  document.getElementById("btnNextDocPage").addEventListener("click", async () => {
+    if (anot.activo && !(await guardarAnotPendiente())) return;
     if (state.selectedDoc && state.currentDocPage < state.selectedDoc.num_paginas) {
       state.currentDocPage++;
       updatePreviewPane();
@@ -1117,6 +1126,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Teclado: ↑ / ↓ recorre, 1-9 pone/quita etiquetas, Esc cierra el menú o desmarca
   document.addEventListener("keydown", (e) => {
+    if (anot.activo && !modalAbierto() && teclaAnotacion(e)) return;
     if (e.key === "Escape") {
       if (tagPopoverOpen()) return closeTagPopover();
       if (expPopoverOpen()) return closeExpPopover();
@@ -1343,6 +1353,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   await runSearch(true);
   pollStatus();
   if (!esMovil()) document.getElementById("qTodas").focus();
+  initAnotaciones();
 });
 
 // ============================================================================
@@ -2323,6 +2334,7 @@ async function aplicarFuente(info) {
   const cambia = state.fuente !== null && state.fuente !== f.id;
   const primera = state.fuente === null;
   state.fuente = f.id;
+  state.fuenteInfo = f;
   state.folderConfigurada = info.folder_configurada !== false;
   document.documentElement.style.setProperty("--fuente", f.color || "#2563eb");
   document.querySelector(".brand-title").textContent = `FinderJR · ${f.nombre}`;
@@ -2836,4 +2848,563 @@ function initTraspasoUI() {
     document.getElementById("traspasoModal").style.display = "none"; // sin marcar como visto
     selectDocument(parseInt(a.dataset.id, 10));
   });
+}
+
+// ============================================================================
+// ANOTACIONES EN EL PDF (texto y formas; se guardan en el propio archivo, solo en el PC)
+// ============================================================================
+// Mientras se anota, la imagen de la página llega sin las anotaciones de FinderJR y el navegador las dibuja
+// encima (SVG) para poder moverlas y editarlas. Coordenadas en puntos de la página tal como se ve.
+
+const ANOT_COLORES = [
+  ["#d32f2f", "Rojo"], ["#1565c0", "Azul"], ["#2e7d32", "Verde"],
+  ["#ef6c00", "Naranja"], ["#212121", "Negro"], ["#ffeb3b", "Amarillo"],
+];
+const ANOT_MARCADOR = "#ffeb3b";
+const SVGNS = "http://www.w3.org/2000/svg";
+
+const anot = {
+  activo: false, docId: null, page: 0, ancho: 0, alto: 0, ajenas: 0,
+  items: [], sel: null, herramienta: "sel", color: "#d32f2f", grosor: 2, tamano: 12, fondo: false,
+  sucio: false, guardando: false, cargando: 0, arrastre: null, editando: null, historial: [], sigK: 1,
+};
+
+function initAnotaciones() {
+  document.getElementById("anotColors").innerHTML = ANOT_COLORES.map(([c, n]) =>
+    `<button type="button" class="anot-color" data-color="${c}" title="${n}" style="background:${c}"></button>`).join("");
+  document.getElementById("btnAnotar").addEventListener("click", () => (anot.activo ? salirAnotar() : entrarAnotar()));
+  document.querySelectorAll(".anot-tool").forEach((b) => b.addEventListener("click", () => elegirHerramienta(b.dataset.tool)));
+  document.getElementById("anotColors").addEventListener("click", (e) => {
+    const b = e.target.closest(".anot-color");
+    if (b) cambiarPropiedad("color", b.dataset.color);
+  });
+  document.getElementById("anotGrosor").addEventListener("change", (e) => cambiarPropiedad("grosor", parseFloat(e.target.value)));
+  document.getElementById("anotTamano").addEventListener("change", (e) => cambiarPropiedad("tamano", parseFloat(e.target.value)));
+  document.getElementById("anotFondo").addEventListener("change", (e) => cambiarPropiedad("fondo", e.target.checked));
+  document.getElementById("anotBorrar").addEventListener("click", borrarSeleccion);
+  document.getElementById("anotDeshacer").addEventListener("click", deshacerAnot);
+  document.getElementById("anotGuardar").addEventListener("click", () => guardarAnot());
+  document.getElementById("anotTerminar").addEventListener("click", () => salirAnotar());
+
+  const svg = document.getElementById("anotSvg");
+  svg.addEventListener("pointerdown", anotPointerDown);
+  svg.addEventListener("pointermove", anotPointerMove);
+  svg.addEventListener("pointerup", anotPointerUp);
+  svg.addEventListener("pointercancel", anotPointerUp);
+  svg.addEventListener("dblclick", (e) => {
+    const g = e.target.closest("[data-k]");
+    const it = g && anot.items.find((x) => x._k === +g.dataset.k);
+    if (it && it.tipo === "texto") abrirEditor(it);
+  });
+
+  const ed = document.getElementById("anotEditor");
+  ed.addEventListener("input", ajustarEditor);
+  ed.addEventListener("keydown", (e) => {
+    e.stopPropagation(); // que no actúen los atajos globales (Supr, 1-9…)
+    if (e.key === "Escape") cerrarEditor(false);
+    else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) cerrarEditor(true);
+  });
+  ed.addEventListener("blur", () => cerrarEditor(true));
+  new ResizeObserver(() => anot.editando && posicionarEditor()).observe(document.getElementById("pageStage"));
+
+  // No perder lo no guardado al cerrar o recargar la pestaña
+  window.addEventListener("beforeunload", (e) => {
+    if (anot.activo && anot.sucio) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
+  });
+  pintarBarraAnot();
+}
+
+// --- entrar / salir / cargar / guardar ---------------------------------------
+
+function entrarAnotar() {
+  const doc = state.selectedDoc;
+  if (!doc || !esPdf(doc) || state.remoto) return;
+  if (state.activeTab !== "highlight") state.activeTab = "highlight";
+  anot.activo = true;
+  anot.docId = null; // fuerza la carga
+  document.body.classList.add("anotando");
+  document.getElementById("btnAnotar").classList.add("active");
+  document.getElementById("anotBar").style.display = "flex";
+  const f = state.fuenteInfo || {};
+  const aviso = document.getElementById("anotAviso");
+  if (f.traspaso === "recibir" || f.traer_origen) {
+    aviso.style.display = "";
+    aviso.textContent = "Ojo: esta fuente recibe los archivos de la oficina. Si este PDF cambia allí, la copia "
+      + "de SyncBiblioteca sustituirá el de aquí y se perderán las anotaciones hechas en este equipo.";
+  } else aviso.style.display = "none";
+  updatePreviewPane();
+}
+
+// Guarda lo pendiente y sale del modo. Devuelve false si no se ha podido guardar (se queda anotando).
+async function salirAnotar() {
+  if (!anot.activo) return true;
+  cerrarEditor(true);
+  if (!(await guardarAnotPendiente())) return false;
+  anot.activo = false;
+  anot.items = [];
+  anot.sel = anot.arrastre = null;
+  anot.docId = null;
+  document.body.classList.remove("anotando");
+  document.getElementById("btnAnotar").classList.remove("active");
+  document.getElementById("anotBar").style.display = "none";
+  document.getElementById("anotSvg").innerHTML = "";
+  updatePreviewPane();
+  return true;
+}
+
+async function guardarAnotPendiente() {
+  cerrarEditor(true);
+  if (!anot.sucio) return true;
+  return guardarAnot();
+}
+
+async function cargarAnot() {
+  const doc = state.selectedDoc;
+  if (!doc) return;
+  const ticket = ++anot.cargando;
+  anot.docId = doc.id;
+  anot.page = state.currentDocPage;
+  anot.items = [];
+  anot.sel = null;
+  anot.historial = [];
+  anot.sucio = false;
+  renderAnot();
+  try {
+    const res = await fetch(`/api/doc/${doc.id}/anotaciones?page=${anot.page}${fuenteQuery()}`);
+    const data = await res.json();
+    if (ticket !== anot.cargando) return;
+    if (!res.ok || data.error) throw new Error(data.error || `Error ${res.status}`);
+    anot.ancho = data.ancho;
+    anot.alto = data.alto;
+    anot.ajenas = data.ajenas || 0;
+    anot.items = (data.items || []).map((it) => ({ ...it, _k: anot.sigK++ }));
+    document.getElementById("anotSvg").setAttribute("viewBox", `0 0 ${anot.ancho} ${anot.alto}`);
+  } catch (err) {
+    showToast("No se han podido leer las anotaciones: " + err.message, 6000);
+  }
+  renderAnot();
+  pintarBarraAnot();
+}
+
+async function guardarAnot() {
+  if (anot.guardando) return false;
+  const docId = anot.docId;
+  if (!docId) return true;
+  anot.guardando = true;
+  pintarBarraAnot();
+  try {
+    const items = anot.items.map(({ _k, ...x }) => x);
+    const data = await apiPost(`/api/doc/${docId}/anotaciones`, { page: anot.page, items });
+    anot.sucio = false;
+    if (data.cambiado) showToast("Anotaciones guardadas en el PDF.", 2400);
+    // Al cambiar el archivo se vuelve a indexar y el documento puede tener otro id
+    if (data.doc && state.selectedDocId === docId) {
+      state.selectedDocId = data.doc.id;
+      state.selectedDoc = data.doc;
+    }
+    if (anot.activo && state.selectedDocId === (data.doc ? data.doc.id : docId)) {
+      anot.docId = null;
+      await cargarAnot(); // ids nuevos de las anotaciones
+    }
+    if (data.cambiado) runSearch(false, { keepPreview: true, keepChecks: true });
+    return true;
+  } catch (err) {
+    showToast("No se han guardado las anotaciones: " + err.message, 8000);
+    return false;
+  } finally {
+    anot.guardando = false;
+    pintarBarraAnot();
+  }
+}
+
+// --- herramientas y propiedades ----------------------------------------------
+
+function elegirHerramienta(t) {
+  cerrarEditor(true);
+  anot.herramienta = t;
+  if (t === "marcador") anot.color = ANOT_MARCADOR;
+  else if (t !== "sel" && anot.color === ANOT_MARCADOR) anot.color = "#d32f2f";
+  if (t !== "sel") anot.sel = null;
+  renderAnot();
+  pintarBarraAnot();
+}
+
+function itemSel() {
+  return anot.items.find((x) => x._k === anot.sel) || null;
+}
+
+function cambiarPropiedad(prop, valor) {
+  anot[prop] = valor;
+  const it = itemSel();
+  if (it && !(prop === "grosor" && it.tipo === "marcador") && !((prop === "tamano" || prop === "fondo") && it.tipo !== "texto")
+      && !(prop === "grosor" && it.tipo === "texto")) {
+    instantanea();
+    it[prop] = valor;
+    if (it.tipo === "texto" && anot.editando !== it) ajustarAlto(it);
+    marcarCambio(it);
+    if (anot.editando === it) posicionarEditor();
+  }
+  renderAnot();
+  pintarBarraAnot();
+}
+
+function pintarBarraAnot() {
+  document.querySelectorAll(".anot-tool").forEach((b) => b.classList.toggle("active", b.dataset.tool === anot.herramienta));
+  const it = itemSel();
+  const color = it ? it.color : anot.color;
+  document.querySelectorAll(".anot-color").forEach((b) => b.classList.toggle("active", b.dataset.color === color));
+  const tipo = it ? it.tipo : anot.herramienta;
+  const grosor = document.getElementById("anotGrosor");
+  const tamano = document.getElementById("anotTamano");
+  const fondo = document.getElementById("anotFondo");
+  grosor.value = String(it && it.grosor ? it.grosor : anot.grosor);
+  tamano.value = String(it && it.tamano ? it.tamano : anot.tamano);
+  fondo.checked = it && it.tipo === "texto" ? !!it.fondo : anot.fondo;
+  grosor.parentElement.classList.toggle("off", ["texto", "marcador"].includes(tipo));
+  tamano.parentElement.classList.toggle("off", tipo !== "texto" && tipo !== "sel");
+  fondo.parentElement.classList.toggle("off", tipo !== "texto" && tipo !== "sel");
+  document.getElementById("anotBorrar").disabled = !it;
+  document.getElementById("anotDeshacer").disabled = !anot.historial.length;
+  document.getElementById("anotGuardar").disabled = !anot.sucio || anot.guardando;
+  const estado = document.getElementById("anotEstado");
+  estado.classList.toggle("sucio", anot.sucio);
+  estado.textContent = anot.guardando ? "Guardando…"
+    : anot.sucio ? "Cambios sin guardar"
+    : anot.ajenas ? `${anot.ajenas} de otros programas (no editables aquí)` : "";
+  document.getElementById("anotSvg").classList.toggle("tool-sel", anot.herramienta === "sel");
+}
+
+function instantanea() {
+  anot.historial.push(JSON.stringify({ items: anot.items, sucio: anot.sucio }));
+  if (anot.historial.length > 60) anot.historial.shift();
+}
+
+function deshacerAnot() {
+  cerrarEditor(true);
+  const h = anot.historial.pop();
+  if (!h) return;
+  const x = JSON.parse(h);
+  anot.items = x.items;
+  anot.sucio = x.sucio || anot.historial.length > 0 || anot.items.some((i) => i.modificado || !i.id);
+  if (!anot.items.some((i) => i._k === anot.sel)) anot.sel = null;
+  renderAnot();
+  pintarBarraAnot();
+}
+
+function marcarCambio(it) {
+  if (it) it.modificado = true;
+  anot.sucio = true;
+}
+
+function borrarSeleccion() {
+  const it = itemSel();
+  if (!it) return;
+  instantanea();
+  anot.items = anot.items.filter((x) => x !== it);
+  anot.sel = null;
+  anot.sucio = true;
+  renderAnot();
+  pintarBarraAnot();
+}
+
+// Atajos mientras se anota. Devuelve true si la tecla se ha usado aquí.
+function teclaAnotacion(e) {
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return false;
+  if ((e.key === "Delete" || e.key === "Backspace") && itemSel()) {
+    e.preventDefault();
+    borrarSeleccion();
+    return true;
+  }
+  if (e.key === "z" && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
+    e.preventDefault();
+    deshacerAnot();
+    return true;
+  }
+  if (e.key === "Escape") {
+    if (tagPopoverOpen() || expPopoverOpen()) return false;
+    if (anot.sel !== null || anot.herramienta !== "sel") {
+      anot.sel = null;
+      elegirHerramienta("sel");
+    } else salirAnotar();
+    return true;
+  }
+  if (e.key === "Delete") return true; // nunca abrir «Eliminar archivo» por error mientras se anota
+  return false;
+}
+
+// --- dibujo (SVG) --------------------------------------------------------------
+
+function svgEl(tag, attrs, parent) {
+  const el = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null) el.setAttribute(k, v);
+  if (parent) parent.appendChild(el);
+  return el;
+}
+
+function puntaFlecha(x0, y0, x1, y1, w) {
+  const ang = Math.atan2(y1 - y0, x1 - x0);
+  const l = Math.max(8, w * 4.5);
+  const a = 0.45;
+  return [[x1, y1], [x1 - l * Math.cos(ang - a), y1 - l * Math.sin(ang - a)],
+    [x1 - l * Math.cos(ang + a), y1 - l * Math.sin(ang + a)]].map((p) => p.join(",")).join(" ");
+}
+
+function renderAnot() {
+  const svg = document.getElementById("anotSvg");
+  svg.innerHTML = "";
+  if (!anot.activo) return;
+  for (const it of anot.items) {
+    if (it === anot.editando) continue; // lo muestra el cuadro de edición
+    const g = svgEl("g", { class: "anot-item", "data-k": it._k }, svg);
+    const [x0, y0, x1, y1] = it.rect || [0, 0, 0, 0];
+    if (it.tipo === "rect" || it.tipo === "elipse") {
+      const w = it.grosor || 2;
+      if (it.tipo === "rect") svgEl("rect", { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: "transparent", stroke: it.color, "stroke-width": w }, g);
+      else svgEl("ellipse", { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, rx: (x1 - x0) / 2, ry: (y1 - y0) / 2, fill: "transparent", stroke: it.color, "stroke-width": w }, g);
+    } else if (it.tipo === "marcador") {
+      svgEl("rect", { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: it.color, opacity: 0.5, style: "mix-blend-mode:multiply" }, g);
+    } else if (it.tipo === "flecha" && it.puntos) {
+      const [a, b, c, d] = it.puntos;
+      const w = it.grosor || 2;
+      svgEl("line", { x1: a, y1: b, x2: c, y2: d, stroke: "transparent", "stroke-width": Math.max(10, w + 8) }, g); // zona de clic
+      svgEl("line", { x1: a, y1: b, x2: c, y2: d, stroke: it.color, "stroke-width": w, "stroke-linecap": "round" }, g);
+      svgEl("polygon", { points: puntaFlecha(a, b, c, d, w), fill: it.color }, g);
+    } else if (it.tipo === "texto") {
+      const fo = svgEl("foreignObject", { x: x0, y: y0, width: Math.max(1, x1 - x0), height: Math.max(1, y1 - y0) }, g);
+      const div = document.createElement("div");
+      div.className = `anot-text${it.fondo ? " fondo" : ""}`;
+      div.style.fontSize = `${it.tamano || 12}px`;
+      div.style.color = it.color;
+      div.textContent = it.texto || "";
+      fo.appendChild(div);
+    }
+  }
+  const it = itemSel();
+  if (!it || it === anot.editando) return;
+  const hs = 4.5 * (anot.ancho / Math.max(1, svg.getBoundingClientRect().width)); // tiradores de ~9 px en pantalla
+  if (it.tipo === "flecha" && it.puntos) {
+    const [a, b, c, d] = it.puntos;
+    svgEl("circle", { cx: a, cy: b, r: hs, class: "anot-handle pt", "data-h": "p1" }, svg);
+    svgEl("circle", { cx: c, cy: d, r: hs, class: "anot-handle pt", "data-h": "p2" }, svg);
+    return;
+  }
+  const [x0, y0, x1, y1] = it.rect;
+  svgEl("rect", { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: "anot-sel-box" }, svg);
+  for (const [h, x, y, cls] of [["nw", x0, y0, "nwse"], ["ne", x1, y0, "nesw"], ["sw", x0, y1, "nesw"], ["se", x1, y1, "nwse"]]) {
+    svgEl("rect", { x: x - hs, y: y - hs, width: 2 * hs, height: 2 * hs, class: `anot-handle ${cls}`, "data-h": h }, svg);
+  }
+}
+
+// --- ratón ---------------------------------------------------------------------
+
+function puntoSvg(e) {
+  const svg = document.getElementById("anotSvg");
+  const p = svg.createSVGPoint();
+  p.x = e.clientX;
+  p.y = e.clientY;
+  const q = p.matrixTransform(svg.getScreenCTM().inverse());
+  return [Math.max(0, Math.min(anot.ancho, q.x)), Math.max(0, Math.min(anot.alto, q.y))];
+}
+
+function anotPointerDown(e) {
+  if (e.button !== 0 || !anot.ancho || anot.guardando) return;
+  if (anot.editando) return cerrarEditor(true);
+  const svg = e.currentTarget;
+  const p = puntoSvg(e);
+  if (anot.herramienta !== "sel") {
+    const t = anot.herramienta;
+    const it = { tipo: t, color: anot.color, _k: anot.sigK++ };
+    if (t === "flecha") it.puntos = [p[0], p[1], p[0], p[1]];
+    else it.rect = [p[0], p[1], p[0], p[1]];
+    if (t === "texto") Object.assign(it, { tamano: anot.tamano, fondo: anot.fondo, texto: "" });
+    else if (t !== "marcador") it.grosor = anot.grosor;
+    anot.arrastre = { modo: "crear", p0: p, it, antes: JSON.stringify({ items: anot.items, sucio: anot.sucio }) };
+    anot.items.push(it);
+  } else {
+    const h = e.target.closest("[data-h]");
+    const g = e.target.closest("[data-k]");
+    const it = h ? itemSel() : g ? anot.items.find((x) => x._k === +g.dataset.k) : null;
+    if (!it) {
+      anot.sel = null;
+      renderAnot();
+      pintarBarraAnot();
+      return;
+    }
+    anot.sel = it._k;
+    anot.arrastre = { modo: h ? "tirador" : "mover", h: h && h.dataset.h, p0: p, it, movido: false,
+      orig: { rect: it.rect && [...it.rect], puntos: it.puntos && [...it.puntos] },
+      antes: JSON.stringify({ items: anot.items, sucio: anot.sucio }) };
+    pintarBarraAnot();
+  }
+  svg.setPointerCapture(e.pointerId);
+  e.preventDefault();
+  renderAnot();
+}
+
+function anotPointerMove(e) {
+  const a = anot.arrastre;
+  if (!a) return;
+  const p = puntoSvg(e);
+  const it = a.it;
+  if (a.modo === "crear") {
+    if (it.tipo === "flecha") it.puntos = [a.p0[0], a.p0[1], p[0], p[1]];
+    else it.rect = [Math.min(a.p0[0], p[0]), Math.min(a.p0[1], p[1]), Math.max(a.p0[0], p[0]), Math.max(a.p0[1], p[1])];
+  } else {
+    let dx = p[0] - a.p0[0];
+    let dy = p[1] - a.p0[1];
+    if (!a.movido && Math.hypot(dx, dy) < 1.5) return;
+    a.movido = true;
+    if (a.modo === "mover") {
+      if (it.puntos) {
+        const [x0, y0, x1, y1] = a.orig.puntos;
+        dx = Math.max(-Math.min(x0, x1), Math.min(anot.ancho - Math.max(x0, x1), dx));
+        dy = Math.max(-Math.min(y0, y1), Math.min(anot.alto - Math.max(y0, y1), dy));
+        it.puntos = [x0 + dx, y0 + dy, x1 + dx, y1 + dy];
+      }
+      if (it.rect && !it.puntos) {
+        const [x0, y0, x1, y1] = a.orig.rect;
+        dx = Math.max(-x0, Math.min(anot.ancho - x1, dx));
+        dy = Math.max(-y0, Math.min(anot.alto - y1, dy));
+        it.rect = [x0 + dx, y0 + dy, x1 + dx, y1 + dy];
+      }
+    } else if (a.h === "p1" || a.h === "p2") {
+      const q = [...a.orig.puntos];
+      if (a.h === "p1") [q[0], q[1]] = p;
+      else [q[2], q[3]] = p;
+      it.puntos = q;
+    } else {
+      let [x0, y0, x1, y1] = a.orig.rect;
+      if (a.h.includes("w")) x0 = p[0];
+      if (a.h.includes("e")) x1 = p[0];
+      if (a.h.includes("n")) y0 = p[1];
+      if (a.h.includes("s")) y1 = p[1];
+      it.rect = [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)];
+    }
+  }
+  renderAnot();
+}
+
+function anotPointerUp() {
+  const a = anot.arrastre;
+  if (!a) return;
+  anot.arrastre = null;
+  const it = a.it;
+  if (a.modo === "crear") {
+    const [x0, y0, x1, y1] = it.puntos || it.rect;
+    const pequeno = it.tipo === "flecha" ? Math.hypot(x1 - x0, y1 - y0) < 6 : x1 - x0 < 4 || y1 - y0 < 4;
+    if (it.tipo === "texto") {
+      // Un clic crea un cuadro de 200 pt de ancho; arrastrando se elige el ancho
+      const w = x1 - x0 < 30 ? Math.min(200, anot.ancho - x0) : x1 - x0;
+      const xi = Math.max(0, Math.min(x0, anot.ancho - Math.max(30, w)));
+      it.rect = [xi, y0, xi + Math.max(30, w), Math.min(anot.alto, y0 + it.tamano * 1.6 + 4)];
+    } else if (pequeno) {
+      anot.items = anot.items.filter((x) => x !== it);
+      renderAnot();
+      return;
+    }
+    anot.historial.push(a.antes);
+    marcarCambio(it);
+    anot.sel = it._k;
+    anot.herramienta = "sel";
+    renderAnot();
+    pintarBarraAnot();
+    if (it.tipo === "texto") abrirEditor(it, true);
+    return;
+  }
+  if (a.movido) {
+    anot.historial.push(a.antes);
+    if (it.tipo === "texto" && a.modo === "tirador") ajustarAlto(it); // el alto se ajusta siempre al texto
+    marcarCambio(it);
+  }
+  renderAnot();
+  pintarBarraAnot();
+}
+
+// --- edición de texto ----------------------------------------------------------
+
+function escalaAnot() {
+  return document.getElementById("pageStage").getBoundingClientRect().width / Math.max(1, anot.ancho);
+}
+
+function abrirEditor(it, nuevo = false) {
+  const ed = document.getElementById("anotEditor");
+  anot.editando = it;
+  anot.editandoNuevo = nuevo;
+  anot.editandoAntes = JSON.stringify({ items: anot.items, sucio: anot.sucio });
+  ed.value = it.texto || "";
+  ed.style.display = "block";
+  posicionarEditor();
+  renderAnot();
+  ed.focus();
+  ed.setSelectionRange(ed.value.length, ed.value.length);
+}
+
+function posicionarEditor() {
+  const it = anot.editando;
+  if (!it) return;
+  const ed = document.getElementById("anotEditor");
+  const k = escalaAnot();
+  const [x0, y0, x1] = it.rect;
+  ed.style.left = `${(x0 / anot.ancho) * 100}%`;
+  ed.style.top = `${(y0 / anot.alto) * 100}%`;
+  ed.style.width = `${(x1 - x0) * k}px`;
+  ed.style.fontSize = `${(it.tamano || 12) * k}px`;
+  ed.style.color = it.color;
+  ed.classList.toggle("fondo", !!it.fondo);
+  ajustarEditor();
+}
+
+function ajustarEditor() {
+  const ed = document.getElementById("anotEditor");
+  ed.style.height = "auto";
+  ed.style.height = `${ed.scrollHeight + 2}px`;
+}
+
+function cerrarEditor(aceptar) {
+  const it = anot.editando;
+  if (!it) return;
+  const ed = document.getElementById("anotEditor");
+  const texto = ed.value.replace(/\s+$/, "");
+  anot.editando = null;
+  ed.style.display = "none";
+  if (!aceptar && anot.editandoNuevo) {
+    anot.items = anot.items.filter((x) => x !== it);
+    anot.sel = null;
+    const x = JSON.parse(anot.editandoAntes);
+    anot.sucio = x.sucio;
+    anot.historial.pop();
+  } else if (aceptar && !texto.trim()) {
+    anot.items = anot.items.filter((x) => x !== it);
+    anot.sel = null;
+    if (anot.editandoNuevo) {
+      anot.sucio = JSON.parse(anot.editandoAntes).sucio;
+      anot.historial.pop();
+    } else anot.sucio = true;
+  } else if (aceptar && texto !== it.texto) {
+    if (!anot.editandoNuevo) anot.historial.push(anot.editandoAntes);
+    it.texto = texto;
+    ajustarAlto(it);
+    marcarCambio(it);
+  }
+  renderAnot();
+  pintarBarraAnot();
+}
+
+// Alto del cuadro de texto según su contenido (en puntos), con un poco de margen: el PDF usa la Helvetica
+// del propio visor y, si el texto no cabe, lo recorta
+function ajustarAlto(it) {
+  const m = document.createElement("div");
+  m.className = "anot-text";
+  Object.assign(m.style, {
+    position: "absolute", visibility: "hidden", left: "-9999px", top: "0", height: "auto",
+    width: `${it.rect[2] - it.rect[0]}px`, fontSize: `${it.tamano || 12}px`,
+  });
+  m.textContent = (it.texto || " ") + "\u200b";
+  document.getElementById("anotSvg").parentElement.appendChild(m);
+  const alto = m.getBoundingClientRect().height + (it.tamano || 12) * 0.35;
+  m.remove();
+  it.rect = [it.rect[0], it.rect[1], it.rect[2], Math.min(anot.alto, it.rect[1] + Math.max(alto, (it.tamano || 12) * 1.3 + 4))];
 }

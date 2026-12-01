@@ -86,6 +86,22 @@ Intro guarda, Esc cancela; la extensión no se toca. El archivo se renombra **en
 las etiquetas se actualizan al momento (sin releer el PDF). Tras renombrar aparece «Deshacer».
 Si el archivo está abierto en otro programa, Windows no deja renombrarlo: hay que cerrarlo antes.
 
+## Anotar los PDF (solo en el PC)
+
+Botón **Anotar** de la barra de páginas (vista «Con Resaltado»): texto, rectángulo, elipse, flecha y
+marcador, con color, grosor, tamaño de letra y fondo de nota. En modo selección se mueven y redimensionan
+con el ratón; doble clic en un texto para editarlo; **Supr** quita la seleccionada, **Ctrl+Z** deshace,
+**Esc** suelta la selección o sale. Se guardan con «Guardar», al cambiar de página o de documento y con
+«Terminar».
+
+Se escriben **en el propio PDF** como anotaciones estándar (se ven en Acrobat, en el navegador y al
+imprimir), con guardado incremental: el contenido original queda intacto debajo. La fecha de modificación
+del archivo **no cambia**. El texto de las notas se puede buscar. Solo se editan las hechas con FinderJR; las
+de otros programas se ven pero no se tocan. No se puede anotar un PDF protegido ni uno abierto en otro programa.
+
+En casa (fuente que recibe de la oficina) se avisa: si el PDF cambia en la oficina, SyncBiblioteca lo
+sustituye y se pierden las anotaciones hechas en casa.
+
 ## Eliminar documentos
 
 Botón de la papelera en la previsualización o tecla **Supr**, con confirmación (Cancelar es la opción
@@ -133,6 +149,7 @@ finder/db.py           Índice SQLite + FTS5, uno por fuente (data/finder_index_
 finder/etiquetas.py    Etiquetas manuales (etiquetas_<fuente>.db)
 finder/duplicados.py   Duplicados exactos (SHA-256): copias registradas sin indexar su texto
 finder/ocr.py          OCR de los escaneados (OCR de Windows) con caché por huella
+finder/anotaciones.py  Anotaciones de texto y formas escritas en el propio PDF
 finder/extraccion.py   Extracción de texto: PDF con PyMuPDF; docx/xlsx leyendo su XML (biblioteca estándar)
 finder/indexador.py    Sincronización incremental en paralelo + proceso en segundo plano
 static/                Interfaz (estilo de cBank)

@@ -23,10 +23,10 @@ import traceback
 from collections import Counter
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import autoetiquetas, duplicados, etiquetas, expedientes, ocr, traspaso
+from . import anotaciones, autoetiquetas, duplicados, etiquetas, expedientes, ocr, traspaso
 from .config import excluded_dirs, fuente, load_config, save_config, to_display_path, to_local_path
 from .db import get_conn, init_db, meta_set
-from .extraccion import es_pdf, extract_text
+from .extraccion import es_pdf, extract_text, separar_anotaciones
 
 _SYNC_LOCK = threading.Lock()
 _STATE_LOCK = threading.Lock()
@@ -127,8 +127,10 @@ def _store(conn, item: Tuple[str, str, int, float], er: Dict[str, Any], prev_id:
     _quitar_previo(conn, prev_id)
     ok = er.get("ok")
     texto = er.get("texto", "") if ok else ""
-    # Solo un PDF casi sin texto es un escaneado pendiente de OCR (un Word o Excel corto es solo corto)
-    sin_texto = 1 if es_pdf(nombre) and len(texto.strip()) < 60 else 0
+    cuerpo, anot = separar_anotaciones(texto)
+    # Solo un PDF casi sin texto es un escaneado pendiente de OCR (un Word o Excel corto es solo corto);
+    # el texto de sus anotaciones no cuenta
+    sin_texto = 1 if es_pdf(nombre) and len(cuerpo.strip()) < 60 else 0
     paginas = er.get("paginas", 0) if ok else 0
     estado_ocr = None
     if ok and sin_texto:
@@ -138,7 +140,7 @@ def _store(conn, item: Tuple[str, str, int, float], er: Dict[str, Any], prev_id:
         if previo is not None:
             estado_ocr = 1 if ocr.con_texto(previo) else 2
             if estado_ocr == 1:
-                texto, sin_texto = previo, 0
+                texto, sin_texto = previo + anot, 0
     cur = conn.execute(
         """INSERT INTO archivos (ruta, ruta_rel, carpeta, nombre, ext, size, mtime, paginas, necesita_ocr, estado, error,
                                  indexado_en, hash, ocr)
@@ -402,6 +404,47 @@ def renombrar(doc_id: int, nueva_base: str, fid: Optional[str] = None) -> Dict[s
             except Exception:  # noqa: BLE001
                 traceback.print_exc()
             return {"anterior": nombre_viejo, "nombre": nombre_nuevo, "cambiado": True}
+        finally:
+            conn.close()
+    finally:
+        _SYNC_LOCK.release()
+
+
+# ------------------------------------------------------------------------------
+# Anotaciones (texto y formas escritas en el propio PDF: finder/anotaciones.py)
+# ------------------------------------------------------------------------------
+
+def anotar(doc_id: int, rel_page: int, items: List[Dict[str, Any]], fid: Optional[str] = None) -> Dict[str, Any]:
+    """Guarda las anotaciones de FinderJR de una página del PDF de un documento y lo vuelve a indexar al
+    momento (como haría la sincronización con un archivo modificado). Devuelve el id del documento, que
+    cambia si el archivo cambia (y si tenía copias idénticas, el documento anterior pasa a una de ellas)."""
+    if not _SYNC_LOCK.acquire(timeout=5):
+        raise ValueError("Hay una sincronización en curso. Inténtalo de nuevo en cuanto termine.")
+    try:
+        conn = get_conn(fid)
+        try:
+            r = conn.execute(
+                """SELECT a.id, a.ruta, a.ruta_rel, a.hash, a.ocr, d.primera_pag FROM documentos d
+                   JOIN archivos a ON a.id = d.archivo_id WHERE d.id = ?""", (doc_id,)).fetchone()
+            if not r:
+                raise ValueError("El documento ya no está en el índice.")
+            if not es_pdf(r["ruta"]):
+                raise ValueError("Solo se pueden anotar los PDF.")
+            if not os.path.exists(r["ruta"]):
+                raise ValueError("El archivo ya no está en su ruta (¿se ha movido o borrado?). Sincroniza la Biblioteca.")
+            if not anotaciones.guardar(r["ruta"], r["primera_pag"], rel_page, items):
+                return {"cambiado": False, "doc_id": doc_id}
+            st = os.stat(r["ruta"])
+            h = duplicados.huella(r["ruta"])
+            if r["ocr"]:  # el escaneado es el mismo: no hace falta repetir el OCR
+                ocr.cache_copiar(r["hash"] or None, h)
+            er = _extract_worker((r["ruta"], int(load_config().get("max_pages_text", 60))))
+            with conn:
+                _store(conn, (r["ruta"], r["ruta_rel"], st.st_size, st.st_mtime), er, r["id"], h)
+                duplicados.refrescar_rutas(conn)
+            nuevo = conn.execute("""SELECT d.id FROM documentos d JOIN archivos a ON a.id = d.archivo_id
+                                    WHERE a.ruta = ?""", (r["ruta"],)).fetchone()
+            return {"cambiado": True, "doc_id": nuevo[0] if nuevo else None}
         finally:
             conn.close()
     finally:

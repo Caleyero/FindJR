@@ -28,7 +28,7 @@ from typing import Any, Dict, List, Optional
 import fitz  # PyMuPDF
 
 from . import config, duplicados
-from .extraccion import SEPARADOR_PAGINA, TEXTO_MAX_CHARS
+from .extraccion import SEPARADOR_PAGINA, TEXTO_MAX_CHARS, separar_anotaciones
 
 _PS1 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ocr_windows.ps1")
 DPI = 300            # resolución a la que se dibuja cada página
@@ -105,6 +105,20 @@ def cache_buscar(h: Optional[str]) -> Optional[str]:
     return r[0] if r else None
 
 
+def cache_copiar(de: Optional[str], a: Optional[str]) -> None:
+    """Reutiliza el OCR de una versión anterior del archivo (p. ej. tras anotarlo: el escaneado es el mismo)."""
+    if not de or not a or de == a:
+        return
+    with _CACHE_LOCK:
+        conn = _cache()
+        try:
+            with conn:
+                conn.execute("INSERT OR IGNORE INTO ocr (hash, texto, paginas, fecha) SELECT ?, texto, paginas, fecha "
+                             "FROM ocr WHERE hash = ?", (a, de))
+        finally:
+            conn.close()
+
+
 def _cache_guardar(h: str, texto: str, paginas: int) -> None:
     with _CACHE_LOCK:
         conn = _cache()
@@ -134,7 +148,8 @@ def ocr_pdf(path: str, max_pages: int) -> str:
                 lado = max(pag.rect.width, pag.rect.height) / 72 * DPI
                 dpi = int(DPI * min(1.0, _MAX_LADO / lado)) if lado else DPI
                 p = os.path.join(tmp, f"p{i:03d}.png")
-                pag.get_pixmap(dpi=max(dpi, 72), colorspace=fitz.csGRAY).save(p)
+                # Sin anotaciones: se reconoce el documento; su texto ya se extrae aparte
+                pag.get_pixmap(dpi=max(dpi, 72), colorspace=fitz.csGRAY, annots=False).save(p)
                 imagenes.append(p)
         if not imagenes:
             return ""
@@ -167,7 +182,9 @@ def _ocr_aparte(path: str, max_pages: int) -> str:
 def aplicar(conn: sqlite3.Connection, archivo_id: int, texto: str) -> bool:
     """Guarda en el índice el resultado del OCR de un archivo (y sus copias idénticas). Devuelve si hay texto."""
     if con_texto(texto):
-        conn.execute("UPDATE documentos SET texto = ?, sin_texto = 0 WHERE archivo_id = ?", (texto, archivo_id))
+        r = conn.execute("SELECT texto FROM documentos WHERE archivo_id = ?", (archivo_id,)).fetchone()
+        anot = separar_anotaciones(r[0] if r else "")[1]  # el texto de las anotaciones del PDF se conserva
+        conn.execute("UPDATE documentos SET texto = ?, sin_texto = 0 WHERE archivo_id = ?", (texto + anot, archivo_id))
         conn.execute("UPDATE archivos SET necesita_ocr = 0, ocr = 1 WHERE id = ? OR copia_de = ?", (archivo_id, archivo_id))
         return True
     conn.execute("UPDATE archivos SET ocr = 2 WHERE id = ? OR copia_de = ?", (archivo_id, archivo_id))

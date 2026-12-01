@@ -64,6 +64,7 @@ finder/remoto.py       Acceso desde Internet: verificación del JWT de Cloudflar
 finder/traspaso.py     Etiquetas y expedientes de un puesto a otro (.finderjr/etiquetas.json en la carpeta)
 finder/origen.py       «Traer de la oficina»: copia a demanda con el servicio de SyncBiblioteca y sincroniza
 finder/duplicados.py   Duplicados exactos (SHA-256): huellas, promoción de copias, consolidación, listado
+finder/anotaciones.py  Anotaciones de texto y formas en el propio PDF (listar, guardar)
 static/                index.html, app.js, styles.css (estilo cBank)
 tools/probar_api.py    Prueba de humo contra el servidor en marcha
 ```
@@ -177,6 +178,33 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
   huellas justo antes de enviar a la Papelera. `meta.duplicados_revisados` marca las copias «nuevas».
 - Invariantes (comprobados en las pruebas): ninguna copia tiene documento; ninguna principal sin documento;
   sin cadenas (copia de una copia); la copia tiene la misma huella que su principal.
+
+### Anotaciones en los PDF (`finder/anotaciones.py`, diciembre 2026, a petición del usuario)
+- Texto (FreeText), rectángulo (Square), elipse (Circle), flecha (Line con punta) y marcador (Square relleno,
+  opacidad 0,5, *multiply*). **Solo en el PC**: `POST /api/doc/<id>/anotaciones` no está en `RUTAS_POST_REMOTAS`.
+- Decisión del usuario: se escriben **en el propio PDF** (no en una BD aparte), para que se vean en Acrobat, al
+  imprimir y al enviar. Guardado **incremental** (`saveIncr`; si el PDF no lo admite, se reescribe a un temporal y
+  `os.replace`). Se **conserva el mtime** (`os.utime`): es la fecha del documento en FinderJR. El tamaño sí cambia,
+  así que SyncBiblioteca lo copia. PDF protegido o sin permiso de anotar → error claro.
+- Las nuestras llevan la clave `/FinderJR` en su diccionario con sus propiedades en JSON (tipo, color, grosor,
+  tamaño, texto, fondo). Las de otros programas no se editan ni se borran (se cuentan como «ajenas»).
+- El cliente trabaja en puntos de la página **tal como se ve** (rotación aplicada); el servidor convierte con
+  `rotation_matrix`/`derotation_matrix` (FreeText con `rotate=page.rotation`). En rect/elipse el `rect` de la
+  anotación incluye medio borde por lado: `listar` lo descuenta.
+- `guardar` recibe la lista completa de la página: con `id` y sin `modificado` se conserva; con `modificado` o sin
+  `id` se (re)crea; las nuestras que faltan se borran.
+- `indexador.anotar` (bajo `_SYNC_LOCK`) guarda y reindexa ese archivo con `_store`, como la sincronización con
+  un archivo modificado: **el id del documento cambia** (y si tenía copias idénticas, el documento anterior pasa
+  a una de ellas). Si tenía OCR, `ocr.cache_copiar` lo reutiliza con la huella nueva.
+- Texto de las anotaciones: `extract_pdf_text` lo añade tras `SEPARADOR_ANOTACIONES` (todas las anotaciones con
+  `content`, también las de Acrobat) y se busca. No cuenta para `sin_texto` (`separar_anotaciones` en `_store`), lo
+  conserva `ocr.aplicar` y el OCR dibuja las páginas con `annots=False`.
+- UI: botón «Anotar» de la barra de páginas (vista «Con Resaltado»). Mientras se anota, `page_image?sin_anot=1`
+  da la página sin las nuestras y el navegador las dibuja en un SVG encima (`viewBox` en puntos) para editarlas.
+  Se guarda con «Guardar», al cambiar de página, de documento o de pestaña y con «Terminar». Supr/Ctrl+Z/Esc
+  actúan sobre las anotaciones (`teclaAnotacion`; Supr nunca abre «Eliminar archivo» en este modo). Aviso si
+  la fuente recibe de la oficina (`traspaso = recibir` o `traer_origen`). `page_image` y el visor llevan `v=<size>`
+  para no servir la versión en caché tras anotar.
 
 ### Etiquetas (`finder/etiquetas.py`)
 - Base de datos **aparte** y una por fuente (`etiquetas_<id>.db` en la raíz; `FINDERJR_ETIQUETAS_DIR` cambia
@@ -331,13 +359,13 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
 
 ### API
 Por el listener remoto solo se admiten los GET y los POST de `remoto.RUTAS_POST_REMOTAS`.
-GET `/api/info`, `/api/search`, `/api/status`, `/api/calendario`, `/api/config`, `/api/doc/<id>[/pdf|/page_image]`,
+GET `/api/info`, `/api/search`, `/api/status`, `/api/calendario`, `/api/config`, `/api/doc/<id>[/pdf|/page_image|/anotaciones]`,
 `/api/export/csv`, `/api/export/pdf_bundle` (une hasta 300 PDF filtrados), `/api/etiquetas` (con recuentos),
 `/api/fuentes`, `/api/duplicados`, `/api/traspaso`, `/api/archivo/<id>/pdf` (también copias), `/api/expedientes` (con recuentos).
 POST `/api/heartbeat`, `/api/sync`, `/api/open_location` (abre el Explorador en el archivo), `/api/open_file` (lo abre con su programa),
 `/api/layout` (guarda anchos de paneles en `finder_config.json`), `/api/config`,
 `/api/etiquetas` (crear), `/api/etiquetas/<id>` (nombre/color/tecla), `/api/etiquetas/<id>/borrar`,
-`/api/etiquetar` (`etiqueta_id`, `accion` poner|quitar, `doc_ids` o `busqueda`), `/api/doc/<id>/renombrar`, `/api/doc/<id>/eliminar {copias}`, `/api/doc/<id>/ocr`,
+`/api/etiquetar` (`etiqueta_id`, `accion` poner|quitar, `doc_ids` o `busqueda`), `/api/doc/<id>/renombrar`, `/api/doc/<id>/eliminar {copias}`, `/api/doc/<id>/ocr`, `/api/doc/<id>/anotaciones {page, items}`,
 `/api/duplicados/resolver {grupos: [{conservar, eliminar}]}`, `/api/duplicados/visto`, `/api/traspaso/visto`, `/api/autoetiquetas/probar {fuente_id, regla}`,
 `/api/expedientes` (crear {nombre, notas, color}), `/api/expedientes/<id>` (modificar), `/api/expedientes/<id>/borrar`,
 `/api/expedientar` (`expediente_id`, `accion` poner|quitar, `doc_ids` o `busqueda`), `/api/origen/traer`,

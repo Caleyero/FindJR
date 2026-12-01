@@ -37,7 +37,7 @@ if sys.stderr is None:
 
 import fitz  # PyMuPDF
 
-from finder import autoetiquetas, config, duplicados, etiquetas, expedientes, indexador, ocr, origen, remoto, traspaso
+from finder import anotaciones, autoetiquetas, config, duplicados, etiquetas, expedientes, indexador, ocr, origen, remoto, traspaso
 from finder.config import BASE_DIR, fuente, load_config, save_config, to_display_path
 from finder.db import borrar_indice, get_conn, init_db, meta_get, meta_set
 from finder.extraccion import SEPARADOR_PAGINA, es_pdf
@@ -329,7 +329,7 @@ class FuenteCambiada(Exception):
 
 
 def _fuente_publica(fte: Dict[str, Any]) -> Dict[str, Any]:
-    return {k: fte.get(k) for k in ("id", "nombre", "color", "traer_origen")}
+    return {k: fte.get(k) for k in ("id", "nombre", "color", "traer_origen", "traspaso")}
 
 
 def fuentes_listar() -> Dict[str, Any]:
@@ -500,10 +500,14 @@ def duplicados_visto() -> Dict[str, Any]:
     return {"status": "ok"}
 
 
-def render_page_png(doc: Dict[str, Any], rel_page: int, terms: List[str]) -> bytes:
+def render_page_png(doc: Dict[str, Any], rel_page: int, terms: List[str], sin_propias: bool = False) -> bytes:
+    """Página como PNG con los términos resaltados. `sin_propias`: sin las anotaciones de FinderJR, que al
+    anotar las dibuja el navegador encima para poder editarlas (los cambios no se guardan en el archivo)."""
     with fitz.open(doc["ruta"]) as pdf:
-        idx = max(0, min(len(pdf) - 1, int(doc["primera_pag"]) - 1 + rel_page - 1))
-        page = pdf[idx]
+        page = pdf[anotaciones.indice_pagina(pdf, doc["primera_pag"], rel_page)]
+        if sin_propias:
+            for xref in anotaciones.propias(page):
+                page.delete_annot(page.load_annot(xref))
         for term in terms[:12]:
             try:
                 for rect in page.search_for(term):
@@ -762,7 +766,7 @@ class Handler(BaseHTTPRequestHandler):
                 ctype = mimetypes.guess_type(arch["nombre"])[0] or "application/octet-stream"
                 return self.send_bytes(data, ctype, filename=arch["nombre"], inline=True)
 
-            m = re.match(r"^/api/doc/(\d+)(/pdf|/page_image)?$", route)
+            m = re.match(r"^/api/doc/(\d+)(/pdf|/page_image|/anotaciones)?$", route)
             if m:
                 doc = get_doc(int(m.group(1)))
                 if not doc:
@@ -778,7 +782,10 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_bytes(data, ctype, filename=doc["nombre"], inline=params.get("download") != "1")
                 if not es_pdf(doc["nombre"]):
                     return self.send_json({"error": "Solo los PDF tienen vista de página"}, status=400)
-                png = render_page_png(doc, max(1, int(params.get("page", "1"))), [t for t in qs.get("t", []) if t.strip()])
+                if m.group(2) == "/anotaciones":
+                    return self.send_json(anotaciones.listar(doc["ruta"], doc["primera_pag"], max(1, int(params.get("page", "1")))))
+                png = render_page_png(doc, max(1, int(params.get("page", "1"))), [t for t in qs.get("t", []) if t.strip()],
+                                      sin_propias=params.get("sin_anot") == "1")
                 return self.send_bytes(png, "image/png")
 
             if route == "/api/export/csv":
@@ -956,6 +963,11 @@ class Handler(BaseHTTPRequestHandler):
             if m:
                 res = ocr.ocr_documento(int(m.group(1)))
                 return self.send_json(dict(res, doc=get_doc(int(m.group(1)))))
+
+            m = re.match(r"^/api/doc/(\d+)/anotaciones$", route)
+            if m:  # solo en el PC: no está en remoto.RUTAS_POST_REMOTAS
+                res = indexador.anotar(int(m.group(1)), max(1, int(payload.get("page") or 1)), payload.get("items"))
+                return self.send_json(dict(res, doc=get_doc(res["doc_id"]) if res.get("doc_id") else None))
 
             m = re.match(r"^/api/doc/(\d+)/renombrar$", route)
             if m:

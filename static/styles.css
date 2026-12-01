@@ -947,7 +947,15 @@ mark.hl {
   min-height: 100%;
 }
 
+.page-stage {
+  position: relative;
+  max-width: 100%;
+  line-height: 0;
+  transition: width 0.15s ease;
+}
+
 #highlightImg {
+  display: block;
   max-width: 100%;
   height: auto;
   background: #fff;
@@ -2741,4 +2749,185 @@ body.remoto .prev-copias {
 }
 @keyframes origen-pulso {
   50% { transform: translateY(2px); }
+}
+
+/* ============================================================================
+   ANOTACIONES EN EL PDF (texto y formas; se guardan en el propio archivo, solo en el PC)
+   ============================================================================ */
+
+#anotSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  overflow: visible;
+  touch-action: none;
+  user-select: none;
+}
+body.anotando #anotSvg {
+  display: block;
+}
+#anotSvg.tool-sel {
+  cursor: default;
+}
+#anotSvg:not(.tool-sel) {
+  cursor: crosshair;
+}
+#anotSvg .anot-item {
+  cursor: move;
+}
+#anotSvg:not(.tool-sel) .anot-item {
+  pointer-events: none;
+}
+#anotSvg .anot-sel-box {
+  fill: none;
+  stroke: #2563eb;
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+#anotSvg .anot-handle {
+  fill: #fff;
+  stroke: #2563eb;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+#anotSvg .anot-handle.nwse { cursor: nwse-resize; }
+#anotSvg .anot-handle.nesw { cursor: nesw-resize; }
+#anotSvg .anot-handle.pt { cursor: grab; }
+.anot-text {
+  font-family: Helvetica, Arial, sans-serif;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  line-height: 1.16;
+  padding: 2px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+}
+.anot-text.fondo {
+  background: #fff9c4;
+  border: 0.75px solid currentColor;
+}
+
+#anotEditor {
+  position: absolute;
+  z-index: 3;
+  margin: 0;
+  padding: 2px;
+  box-sizing: border-box;
+  border: 1px dashed #2563eb;
+  background: rgba(255, 255, 255, 0.85);
+  font-family: Helvetica, Arial, sans-serif;
+  line-height: 1.16;
+  resize: none;
+  overflow: hidden;
+  outline: none;
+}
+#anotEditor.fondo {
+  background: #fff9c4;
+}
+
+#btnAnotar.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.anot-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 10px;
+  background: #fffbeb;
+  border-bottom: 1px solid #fde68a;
+  font-size: 12px;
+}
+.anot-tools {
+  display: flex;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff;
+}
+.anot-tool {
+  width: 30px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border: none;
+  border-right: 1px solid #e2e8f0;
+  color: #334155;
+  cursor: pointer;
+  padding: 0;
+}
+.anot-tool:last-child {
+  border-right: none;
+}
+.anot-tool svg {
+  width: 16px;
+  height: 16px;
+}
+.anot-tool:hover {
+  background: #f1f5f9;
+}
+.anot-tool.active {
+  background: var(--primary);
+  color: #fff;
+}
+.anot-colors {
+  display: flex;
+  gap: 4px;
+}
+.anot-color {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #94a3b8;
+  cursor: pointer;
+  padding: 0;
+}
+.anot-color.active {
+  box-shadow: 0 0 0 2px #0f172a;
+}
+.anot-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #475569;
+  font-weight: 600;
+}
+.anot-field select {
+  font-size: 12px;
+  padding: 1px 2px;
+}
+.anot-field.off {
+  opacity: 0.4;
+}
+.anot-estado {
+  margin-left: auto;
+  color: #64748b;
+  font-style: italic;
+}
+.anot-estado.sucio {
+  color: #b45309;
+  font-style: normal;
+  font-weight: 600;
+}
+.anot-bar #anotGuardar:not(:disabled) {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.anot-aviso {
+  flex-basis: 100%;
+  color: #92400e;
+  font-size: 11.5px;
+  line-height: 1.35;
 }

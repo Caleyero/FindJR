@@ -21,7 +21,11 @@ except Exception:  # noqa: BLE001
     pass
 
 SEPARADOR_PAGINA = "\n--- [PÁGINA SIGUIENTE] ---\n"
+# Tras el texto de las páginas va el de las anotaciones del PDF (las de FinderJR y las de otros programas):
+# está literalmente en el documento, así que también se busca. No cuenta para decidir si es un escaneado.
+SEPARADOR_ANOTACIONES = "\n--- [ANOTACIONES] ---\n"
 TEXTO_MAX_CHARS = 400000
+_ANOTACIONES_MAX_CHARS = 20000
 
 EXT_WORD = {".docx", ".docm"}
 EXT_EXCEL = {".xlsx", ".xlsm"}
@@ -44,16 +48,30 @@ def extract_text(path: str, max_pages: int) -> Tuple[int, str]:
 
 
 def extract_pdf_text(path: str, max_pages: int) -> Tuple[int, str]:
-    """Devuelve (número de páginas, texto de las primeras `max_pages` páginas)."""
+    """Devuelve (número de páginas, texto de las primeras `max_pages` páginas y de sus anotaciones)."""
     with fitz.open(path) as doc:
         n = doc.page_count
-        parts = []
+        parts, notas = [], []
         for i in range(min(n, max_pages)):
             try:
                 parts.append(doc[i].get_text("text") or "")
             except Exception:  # noqa: BLE001
                 parts.append("")
-    return n, SEPARADOR_PAGINA.join(parts)[:TEXTO_MAX_CHARS]
+            try:
+                for a in doc[i].annots():
+                    c = (a.info.get("content") or "").strip()
+                    if c and c not in notas:
+                        notas.append(c)
+            except Exception:  # noqa: BLE001
+                pass
+    anot = (SEPARADOR_ANOTACIONES + "\n".join(notas))[:_ANOTACIONES_MAX_CHARS] if notas else ""
+    return n, SEPARADOR_PAGINA.join(parts)[:TEXTO_MAX_CHARS - len(anot)] + anot
+
+
+def separar_anotaciones(texto: str) -> Tuple[str, str]:
+    """(texto de las páginas, texto de las anotaciones con su separador delante, o "")."""
+    i = (texto or "").rfind(SEPARADOR_ANOTACIONES)
+    return (texto, "") if i < 0 else (texto[:i], texto[i:])
 
 
 # ------------------------------------------------------------------------------
