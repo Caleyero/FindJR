@@ -68,6 +68,27 @@ def extract_pdf_text(path: str, max_pages: int) -> Tuple[int, str]:
     return n, SEPARADOR_PAGINA.join(parts)[:TEXTO_MAX_CHARS - len(anot)] + anot
 
 
+MIN_CARACTERES_UTILES = 60
+
+
+def caracteres_utiles(texto: str) -> Tuple[int, int]:
+    """(letras y cifras, caracteres de control) del texto de las páginas, sin separadores ni anotaciones.
+    Los caracteres de control salen de PDF cuya tipografía no dice qué letra es cada símbolo: hay «texto»,
+    pero ilegible e imposible de buscar."""
+    cuerpo = separar_anotaciones(texto or "")[0].replace(SEPARADOR_PAGINA, "")
+    utiles = sum(ch.isalnum() for ch in cuerpo)
+    control = sum(ord(ch) < 32 and ch not in "\n\r\t" for ch in cuerpo)
+    return utiles, control
+
+
+def es_sin_texto(texto: str) -> bool:
+    """Un PDF necesita OCR si casi no tiene letras (escaneado) o si lo ilegible supera a lo legible.
+    Antes se contaba la longitud del texto, separadores de página incluidos: a partir de 3 páginas un
+    escaneado parecía tener texto y nunca pasaba por el OCR."""
+    utiles, control = caracteres_utiles(texto)
+    return utiles < MIN_CARACTERES_UTILES or control > utiles
+
+
 def separar_anotaciones(texto: str) -> Tuple[str, str]:
     """(texto de las páginas, texto de las anotaciones con su separador delante, o "")."""
     i = (texto or "").rfind(SEPARADOR_ANOTACIONES)

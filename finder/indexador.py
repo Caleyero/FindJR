@@ -25,8 +25,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from . import anotaciones, autoetiquetas, duplicados, etiquetas, expedientes, ocr, traspaso
 from .config import excluded_dirs, fuente, load_config, save_config, to_display_path, to_local_path
-from .db import get_conn, init_db, meta_set
-from .extraccion import es_pdf, extract_text, separar_anotaciones
+from .db import get_conn, init_db, meta_get, meta_set
+from .extraccion import es_pdf, es_sin_texto, extract_text, separar_anotaciones
 
 _SYNC_LOCK = threading.Lock()
 _STATE_LOCK = threading.Lock()
@@ -127,10 +127,10 @@ def _store(conn, item: Tuple[str, str, int, float], er: Dict[str, Any], prev_id:
     _quitar_previo(conn, prev_id)
     ok = er.get("ok")
     texto = er.get("texto", "") if ok else ""
-    cuerpo, anot = separar_anotaciones(texto)
-    # Solo un PDF casi sin texto es un escaneado pendiente de OCR (un Word o Excel corto es solo corto);
+    anot = separar_anotaciones(texto)[1]
+    # Solo un PDF sin texto útil es un escaneado pendiente de OCR (un Word o Excel corto es solo corto);
     # el texto de sus anotaciones no cuenta
-    sin_texto = 1 if es_pdf(nombre) and len(cuerpo.strip()) < 60 else 0
+    sin_texto = 1 if es_pdf(nombre) and es_sin_texto(texto) else 0
     paginas = er.get("paginas", 0) if ok else 0
     estado_ocr = None
     if ok and sin_texto:
@@ -161,6 +161,31 @@ def _store(conn, item: Tuple[str, str, int, float], er: Dict[str, Any], prev_id:
 # Sincronización
 # ------------------------------------------------------------------------------
 
+CRITERIO_SIN_TEXTO = "2"  # súbelo si cambia es_sin_texto: el índice se vuelve a revisar una vez
+
+
+def revisar_sin_texto(conn) -> int:
+    """Aplica el criterio actual de «sin texto» a lo ya indexado (una vez por versión del criterio) y deja
+    para el OCR los PDF que antes se daban por buenos. Devuelve cuántos ha marcado."""
+    if meta_get(conn, "criterio_sin_texto") == CRITERIO_SIN_TEXTO:
+        return 0
+    marcar, sin_resultado = [], []
+    for r in conn.execute("""SELECT a.id, a.ocr, d.texto FROM documentos d JOIN archivos a ON a.id = d.archivo_id
+                             WHERE a.ext = '.pdf' AND a.estado = 'OK' AND d.sin_texto = 0"""):
+        if es_sin_texto(r["texto"]):
+            # Con ocr = 1 el texto es el del OCR: si no sirve, es que el OCR no reconoció nada
+            (sin_resultado if r["ocr"] == 1 else marcar).append(r["id"])
+    with conn:
+        for aid in marcar + sin_resultado:
+            conn.execute("UPDATE documentos SET sin_texto = 1 WHERE archivo_id = ?", (aid,))
+            conn.execute("UPDATE archivos SET necesita_ocr = 1, ocr = ? WHERE id = ? OR copia_de = ?",
+                         (2 if aid in sin_resultado else None, aid, aid))
+        meta_set(conn, "criterio_sin_texto", CRITERIO_SIN_TEXTO)
+    if marcar:
+        ocr.despertar()
+    return len(marcar) + len(sin_resultado)
+
+
 def sync(force_reindex: bool = False, fid: Optional[str] = None) -> Dict[str, Any]:
     """Sincroniza el índice de una fuente (por defecto, la activa) con su carpeta."""
     if not _SYNC_LOCK.acquire(blocking=False):
@@ -182,6 +207,7 @@ def sync(force_reindex: bool = False, fid: Optional[str] = None) -> Dict[str, An
                    mensaje=f"Explorando {fte['nombre']}…", inicio=datetime.datetime.now().isoformat(timespec="seconds"))
         init_db(fid)
         conn = get_conn(fid)
+        revisar_sin_texto(conn)
 
         found = discover(cfg, fte)
         if force_reindex:

@@ -28,7 +28,7 @@ from typing import Any, Dict, List, Optional
 import fitz  # PyMuPDF
 
 from . import config, duplicados
-from .extraccion import SEPARADOR_PAGINA, TEXTO_MAX_CHARS, separar_anotaciones
+from .extraccion import SEPARADOR_PAGINA, TEXTO_MAX_CHARS, caracteres_utiles, separar_anotaciones
 
 _PS1 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ocr_windows.ps1")
 DPI = 300            # resolución a la que se dibuja cada página
@@ -131,7 +131,8 @@ def _cache_guardar(h: str, texto: str, paginas: int) -> None:
 
 
 def con_texto(texto: Optional[str]) -> bool:
-    return len((texto or "").strip()) >= MIN_CHARS
+    """Si el OCR ha reconocido algo útil (letras y cifras; los separadores de página no cuentan)."""
+    return caracteres_utiles(texto or "")[0] >= MIN_CHARS
 
 
 # ------------------------------------------------------------------------------

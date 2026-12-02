@@ -131,7 +131,12 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
 - `documentos_fts`: FTS5 *external content* sobre (`nombre`, `ruta_rel`, `texto`, `otras_rutas`) con
   `unicode61 remove_diacritics 2`, mantenida por triggers. Si se cambia el esquema, subir
   `SCHEMA_VERSION` y escribir la migración en `init_db` (versiones desconocidas se borran y se reindexa).
-- `sin_texto`/`necesita_ocr` = texto extraído < 60 caracteres (escaneados, ~1.100 PDF).
+- `sin_texto`/`necesita_ocr` = PDF sin texto útil (`extraccion.es_sin_texto`, diciembre 2026): < 60 letras y cifras
+  sin contar separadores de página ni anotaciones, **o** más caracteres de control que letras (tipografías sin
+  correspondencia Unicode: modelos AEAT, FNMT… salen como basura ilegible). Antes se medía `len(texto.strip())`
+  con los separadores dentro y los escaneados de ≥ 3 páginas nunca iban al OCR. `ocr.con_texto` usa el mismo
+  recuento. `indexador.revisar_sin_texto` aplica el criterio a lo ya indexado una vez por versión
+  (`meta.criterio_sin_texto` = `CRITERIO_SIN_TEXTO`; ~15 s, al empezar `sync`); al estrenarlo marcó 82 PDF.
 - v3 (noviembre 2026): `archivos.hash` y `archivos.copia_de`, `documentos.otras_rutas` (también en el FTS).
   `_asegurar_v3` migra un índice v2 sin reindexar (recrea y reconstruye el FTS: ~3 s). Ojo: el código
   anterior a v3 trata la versión 3 como desconocida y **borra el índice** (habría que reindexar).
@@ -149,7 +154,7 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
 - Caché **`ocr_cache.db`** (raíz, junto a las etiquetas; fuera de `data/`) por SHA-256 del archivo: reindexar,
   mover o renombrar no repite el OCR. `_store` la consulta al indexar un escaneado. Guarda también los
   intentos sin resultado (`texto = ''`) para no repetirlos.
-- Con ≥ 60 caracteres el texto sustituye al de `documentos` y `sin_texto`/`necesita_ocr` pasan a 0
+- Con ≥ 60 letras y cifras el texto sustituye al de `documentos` y `sin_texto`/`necesita_ocr` pasan a 0
   (`ocr.aplicar`, también en sus copias idénticas). Lo reconocido se busca como cualquier texto; la vista de
   página no lo resalta (el PDF sigue sin capa de texto), la pestaña «Texto» sí.
 - Segundo plano: `ocr_loop` (hilo propio) procesa de uno en uno los pendientes de todas las fuentes
