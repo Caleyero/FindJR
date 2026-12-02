@@ -2240,7 +2240,7 @@ function openDeleteModal() {
   document.getElementById("deleteCopias").checked = false;
   document.getElementById("deleteCopiasN").textContent = n === 1 ? "1 copia idéntica" : `${n} copias idénticas`;
   document.getElementById("deleteCopiasHelp").textContent = n
-    ? `Si no la marcas, el documento sigue en FinderJR (con sus etiquetas) en la ruta de la copia: ${doc.copias[0].ruta_display}` +
+    ? `Si no la marcas, el documento sigue en Oráculo (con sus etiquetas) en la ruta de la copia: ${doc.copias[0].ruta_display}` +
       (n > 1 ? ` y ${n - 1} más.` : ".")
     : "";
   const btn = document.getElementById("btnConfirmDelete");
@@ -2263,7 +2263,7 @@ async function confirmDelete() {
     closeDeleteModal();
     if (r.conservado) {
       // Tenía copias: el documento sigue, ahora en la ruta de una de ellas
-      showToast(`«${r.nombre}» enviado a la Papelera. El documento sigue en FinderJR con su copia: ${r.conservado}`, 7000);
+      showToast(`«${r.nombre}» enviado a la Papelera. El documento sigue en Oráculo con su copia: ${r.conservado}`, 7000);
       await runSearch(false, { keepPreview: true });
       selectDocument(doc.id, false);
       loadInfo();
@@ -2335,8 +2335,8 @@ async function aplicarFuente(info) {
   state.fuenteInfo = f;
   state.folderConfigurada = info.folder_configurada !== false;
   document.documentElement.style.setProperty("--fuente", f.color || "#2563eb");
-  document.querySelector(".brand-title").textContent = `FinderJR · ${f.nombre}`;
-  document.title = `FinderJR · ${f.nombre}`;
+  document.querySelector(".brand-title").textContent = `Oráculo · ${f.nombre}`;
+  document.title = `Oráculo · ${f.nombre}`;
   renderFuenteSwitch(info.fuentes);
   document.getElementById("btnOrigen").style.display = f.traer_origen ? "" : "none";
   if (!cambia) return false;

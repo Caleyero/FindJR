@@ -37,13 +37,17 @@ if sys.stderr is None:
 
 import fitz  # PyMuPDF
 
-from finder import anotaciones, autoetiquetas, config, duplicados, etiquetas, expedientes, indexador, ocr, origen, remoto, traspaso
+from finder import anotaciones, autoetiquetas, config, duplicados, etiquetas, expedientes, indexador, ocr, origen, relevo, remoto, traspaso
 from finder.config import BASE_DIR, fuente, load_config, save_config, to_display_path
 from finder.db import borrar_indice, get_conn, init_db, meta_get, meta_set
 from finder.extraccion import SEPARADOR_PAGINA, es_pdf
 
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 DEFAULT_PORT = 8766
+# Huella del código cargado en este proceso: si otra instancia arranca con código distinto, releva a esta
+VERSION_CODIGO = relevo.huella_codigo(
+    [os.path.abspath(__file__)]
+    + [os.path.join(BASE_DIR, "finder", n) for n in os.listdir(os.path.join(BASE_DIR, "finder")) if n.endswith(".py")])
 
 HEARTBEAT_LOCK = threading.Lock()
 ACTIVE_CLIENTS: Dict[str, float] = {}
@@ -649,6 +653,18 @@ def content_disposition(filename: str, inline: bool) -> str:
 # SERVIDOR HTTP
 # ==============================================================================
 
+# Service worker «de baja» para los navegadores que conserven el del Oráculo antiguo (ver /sw.js)
+SW_DESINSTALAR = """self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (e) => {
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) await caches.delete(k);
+    await self.registration.unregister();
+    for (const c of await self.clients.matchAll({ type: "window" })) c.navigate(c.url);
+  })());
+});
+"""
+
+
 class FinderHTTPServer(ThreadingHTTPServer):
     allow_reuse_address = True
     daemon_threads = True
@@ -681,8 +697,8 @@ class Handler(BaseHTTPRequestHandler):
             if route.startswith("/api/"):
                 self.send_json({"error": str(e)}, status=e.status)
             else:
-                body = (f"<!doctype html><meta charset=utf-8><title>FinderJR</title>"
-                        f"<p style='font:16px sans-serif;margin:2em'>FinderJR: {html.escape(str(e))}</p>").encode("utf-8")
+                body = (f"<!doctype html><meta charset=utf-8><title>Oráculo</title>"
+                        f"<p style='font:16px sans-serif;margin:2em'>Oráculo: {html.escape(str(e))}</p>").encode("utf-8")
                 self.send_response(e.status)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
@@ -731,7 +747,10 @@ class Handler(BaseHTTPRequestHandler):
             if not self._autorizar(route):
                 return
             if route == "/api/info":
-                return self.send_json({**query_info(), "remoto": self.server.remoto})
+                info = {**query_info(), "remoto": self.server.remoto, "version_codigo": VERSION_CODIGO}
+                if not self.server.remoto:
+                    info["pid"] = os.getpid()
+                return self.send_json(info)
             if route == "/api/search":
                 return self.send_json(query_documents(params))
             if route == "/api/status":
@@ -791,11 +810,22 @@ class Handler(BaseHTTPRequestHandler):
             if route == "/api/export/csv":
                 ts = datetime.datetime.now().strftime("%Y%m%d_%H%M")
                 fid = config.fuente_activa_id()
-                return self.send_bytes(csv_export(params), "text/csv; charset=utf-8", f"FinderJR_{fid}_{ts}.csv", inline=False)
+                return self.send_bytes(csv_export(params), "text/csv; charset=utf-8", f"Oraculo_{fid}_{ts}.csv", inline=False)
             if route == "/api/export/pdf_bundle":
                 ts = datetime.datetime.now().strftime("%Y%m%d_%H%M")
-                return self.send_bytes(pdf_bundle(params), "application/pdf", f"FinderJR_{config.fuente_activa_id()}_{ts}.pdf", inline=False)
+                return self.send_bytes(pdf_bundle(params), "application/pdf", f"Oraculo_{config.fuente_activa_id()}_{ts}.pdf", inline=False)
 
+            if route == "/sw.js":
+                # El Oráculo antiguo (Docker) dejó instalado un service worker en oraculo.noobe.org que sigue
+                # interceptando las peticiones con su caché: este lo sustituye, se desinstala y recarga la página.
+                body = SW_DESINSTALAR.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/javascript; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if route in ("/", "/index.html"):
                 target = os.path.join(STATIC_DIR, "index.html")
             elif route.startswith("/static/"):
@@ -1073,7 +1103,9 @@ def main() -> None:
     global SERVER_READY_AT
     port = int(os.environ.get("FINDERJR_PORT", DEFAULT_PORT))
     url = f"http://localhost:{port}"
-    if is_port_in_use(port):
+    # Instancia única. Si la que está en marcha tiene el mismo código, abrir la pestaña y salir; si tiene
+    # código antiguo (se actualizó sin reiniciar), se detiene y esta ocupa su lugar (finder/relevo.py)
+    if not relevo.relevar(port, VERSION_CODIGO, "app_finder.py"):
         if "--no-browser" not in sys.argv:
             webbrowser.open(url)
         return

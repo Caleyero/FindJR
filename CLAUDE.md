@@ -10,6 +10,10 @@ en el puesto original, la **Biblioteca** `C:\Users\ofici\Documents\Biblioteca`):
 ~14.500 archivos (9,5 GB), ~13.900 PDF (facturas, contratos, escrituras, modelos AEAT…) que crece a diario.
 Se usa solo en el PC del usuario, con un favorito a `http://localhost:8766/`.
 
+**Nombre visible: «Oráculo»** (noviembre 2026, a petición del usuario): título, cabecera, textos de la interfaz,
+página de error del acceso remoto y nombre de las exportaciones (`Oraculo_…`). Internamente (proyecto, carpeta, scripts,
+tareas programadas, relé, cabecera `X-FinderJR-Fuente`, registros `[FinderJR]`) sigue llamándose FinderJR.
+
 ## Decisiones de diseño (no reabrir sin que lo pida el usuario)
 
 1. **Búsqueda bruta, sin clasificación.** La primera versión asociaba documentos a entidades de dbGes26
@@ -119,6 +123,9 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
   arranca una en la del usuario. Al cerrar sesión, la vigilancia la vuelve a arrancar en la sesión 0. En el propio PC lo normal es `http://localhost:8766` (sin Access, todos los
   permisos). Se quitó `127.0.0.1 oraculo.noobe.org` del `hosts` de Windows (copia en
   `hosts.antes-finderjr`): con esa línea se iba directo a NPM sin pasar por Access y daba 403.
+- **`/sw.js` de baja** (noviembre 2026): el Oráculo antiguo (Docker) dejó un *service worker* en los navegadores que lo usaron;
+  seguía interceptando `oraculo.noobe.org` con su caché y FinderJR se quedaba en «Cargando Biblioteca…». FinderJR sirve en
+  `/sw.js` uno que borra las cachés, se desinstala y recarga la página (`SW_DESINSTALAR`). No quitarlo mientras pueda quedar alguno.
 - Interfaz móvil (`@media (max-width: 760px)`): un panel cada vez (`body[data-vista]`, barra
   `#mobileNav`, el botón «atrás» vuelve al panel anterior con `history.pushState`); sin la pestaña
   «Visor PDF» (el iframe de PDF no funciona en Android). Sirve igual en local con ventana estrecha.
@@ -381,8 +388,14 @@ POST `/api/heartbeat`, `/api/sync`, `/api/open_location` (abre el Explorador en 
   última pestaña (heartbeat cada pocos s; `lifecycle_watchdog`), salvo que haya una indexación en curso.
 - Modo segundo plano permanente: `--no-browser --no-auto-shutdown` (lo que usa `finderjr_fondo.vbs` →
   `iniciar_finderjr.bat --silent --fondo`). Así está instalado en el PC del usuario.
-- Si el puerto 8766 ya está ocupado, `main()` solo abre el navegador y sale (instancia única).
-  Puerto configurable con la variable `FINDERJR_PORT`.
+- Si el puerto 8766 ya está ocupado, `main()` solo abre el navegador y sale (instancia única),
+  **salvo que la instancia en marcha tenga otro código** (`finder/relevo.py`, noviembre 2026, a petición del
+  usuario): cada proceso publica en `/api/info` la huella SHA-1 de sus `.py` (`version_codigo`) y su `pid`; si la
+  huella no coincide o no la publica (versión anterior), se detiene ese proceso (comprobando antes que su línea de
+  comandos es `app_finder.py`) y la nueva ocupa el puerto. Motivo: tras actualizar en el otro puesto, el proceso
+  en segundo plano seguía con el código viejo y «arrancar» solo abría el navegador contra él. Mismo mecanismo en
+  cBank (`app/relevo.py`). Si el proceso es de otra sesión sin permisos (tarea sin sesión), no se puede detener y se
+  comporta como antes. Puerto configurable con la variable `FINDERJR_PORT`.
 - **Tras cambiar código Python hay que reiniciar** el proceso (menú opción 13); los estáticos basta con
   recargar el navegador.
 
