@@ -1,0 +1,276 @@
+{
+  "mcpServers": {
+    "finderjr": {
+      "command": "C:\\Python312\\python.exe",
+      "args": [
+        "C:\\Users\\jorge\\Documents\\Aplicaciones\\FinderJR\\tools\\mcp_finderjr.py"
+      ]
+    }
+  },
+  "coworkUserFilesPath": "C:\\Users\\jorge\\Claude",
+  "preferences": {
+    "coworkBrowserToolsEnabled": true,
+    "coworkPreferredBrowser": "built_in",
+    "launchPreviewPersistedWorkspaces": [],
+    "launchPreviewSessionScopedSessions": [],
+    "localAgentModeTrustedFolders": [
+      "C:\\Users\\jorge\\Documents\\Aplicaciones\\VibeVoice"
+    ],
+    "remoteFolderConsentMemory": [
+      "C:\\Users\\jorge\\Documents\\Aplicaciones\\VibeVoice",
+      "C:\\Users\\jorge\\Documents\\Aplicaciones\\CVS-Web",
+      "C:\\Users\\jorge\\Documents\\Aplicaciones\\AEAT",
+      "C:\\Users\\jorge\\Documents\\Aplicaciones\\FinderJR",
+      "C:\\Users\\jorge\\Documents\\Biblioteca"
+    ],
+    "remoteChatFolderGrants": {
+      "db39243d-029d-4379-9541-bacdfdb126b7": {
+        "orgUuid": "4fd62372-52c6-4f76-8671-b555f3b3691b",
+        "accountUuid": "aa030dfe-37f7-417b-9371-81c8f8b2a30a",
+        "folders": [
+          "C:\\Users\\jorge\\Documents\\Aplicaciones\\CVS-Web"
+        ]
+      },
+      "2f6db0a8-8d36-4383-bf51-b3e67a6f13dc": {
+        "orgUuid": "4fd62372-52c6-4f76-8671-b555f3b3691b",
+        "accountUuid": "aa030dfe-37f7-417b-9371-81c8f8b2a30a",
+        "folders": [
+          "C:\\Users\\jorge\\Documents\\Aplicaciones\\VibeVoice"
+        ]
+      },
+      "ab86aa83-a3ef-4cb9-9bcf-e7270c6ce261": {
+        "orgUuid": "4fd62372-52c6-4f76-8671-b555f3b3691b",
+        "accountUuid": "aa030dfe-37f7-417b-9371-81c8f8b2a30a",
+        "folders": [
+          "C:\\Users\\jorge\\Documents\\Aplicaciones\\CVS-Web"
+        ]
+      },
+      "c0c1ab8f-6e46-4eba-b73e-18401ae0efbe": {
+        "orgUuid": "4fd62372-52c6-4f76-8671-b555f3b3691b",
+        "accountUuid": "aa030dfe-37f7-417b-9371-81c8f8b2a30a",
+        "folders": [
+          "C:\\Users\\jorge\\Documents\\Aplicaciones\\AEAT"
+        ]
+      },
+      "24531ae6-39cf-423d-b44a-216544e0a608": {
+        "orgUuid": "4fd62372-52c6-4f76-8671-b555f3b3691b",
+        "accountUuid": "aa030dfe-37f7-417b-9371-81c8f8b2a30a",
+        "folders": [
+          "C:\\Users\\jorge\\Documents\\Aplicaciones\\AEAT\\salida"
+        ]
+      },
+      "1ebecf8b-fd56-4723-ba61-8bbb8bb99ae2": {
+        "orgUuid": "4fd62372-52c6-4f76-8671-b555f3b3691b",
+        "accountUuid": "aa030dfe-37f7-417b-9371-81c8f8b2a30a",
+        "folders": [
+          "C:\\Users\\jorge\\Documents\\Aplicaciones\\FinderJR",
+          "C:\\Users\\jorge\\Documents\\Biblioteca"
+        ]
+      }
+    },
+    "remoteChatFolderAccessReports": {
+      "db39243d-029d-4379-9541-bacdfdb126b7": {
+        "orgUuid": "4fd62372-52c6-4f76-8671-b555f3b3691b",
+        "accountUuid": "aa030dfe-37f7-417b-9371-81c8f8b2a30a",
+        "generation": 1795882888601,
+        "digest": "MRxyxV51hP7fSumKUahJ_Y",
+        "settled": true
+      },
+      "2f6db0a8-8d36-4383-bf51-b3e67a6f13dc": {
+        "orgUuid": "4fd62372-52c6-4f76-8671-b555f3b3691b",
+        "accountUuid": "aa030dfe-37f7-417b-9371-81c8f8b2a30a",
+        "generation": 1795887730730,
+        "digest": "0UVsA9KokDOtRHOYf0eHuP",
+        "settled": true
+      },
+      "ab86aa83-a3ef-4cb9-9bcf-e7270c6ce261": {
+        "orgUuid": "4fd62372-52c6-4f76-8671-b555f3b3691b",
+        "accountUuid": "aa030dfe-37f7-417b-9371-81c8f8b2a30a",
+        "generation": 1796108635779,
+        "digest": "MRxyxV51hP7fSumKUahJ_Y",
+        "settled": true
+      },
+      "c0c1ab8f-6e46-4eba-b73e-18401ae0efbe": {
+        "orgUuid": "4fd62372-52c6-4f76-8671-b555f3b3691b",
+        "accountUuid": "aa030dfe-37f7-417b-9371-81c8f8b2a30a",
+        "generation": 1796281271768,
+        "digest": "aG4MSghce2UNK32tHiilsZ",
+        "settled": true
+      },
+      "24531ae6-39cf-423d-b44a-216544e0a608": {
+        "orgUuid": "4fd62372-52c6-4f76-8671-b555f3b3691b",
+        "accountUuid": "aa030dfe-37f7-417b-9371-81c8f8b2a30a",
+        "generation": 1796482430567,
+        "digest": "tV5VPR509GmUNhluzfbuzC",
+        "settled": true
+      },
+      "1ebecf8b-fd56-4723-ba61-8bbb8bb99ae2": {
+        "orgUuid": "4fd62372-52c6-4f76-8671-b555f3b3691b",
+        "accountUuid": "aa030dfe-37f7-417b-9371-81c8f8b2a30a",
+        "generation": 1796483028026,
+        "digest": "uJ0YWOZHCfCKghjK08OCwC",
+        "settled": true
+      }
+    },
+    "coworkLegacyRootGrantsPruned": true,
+    "allowAllBrowserActions": false,
+    "coworkScheduledTasksEnabled": true,
+    "coworkHipaaRestricted": false,
+    "orgWorkAcrossAppsDisabled": false,
+    "ccdScheduledTasksEnabled": true,
+    "httpCacheZstdLatched": true,
+    "cameraProcessEndsLatched": true,
+    "httpCacheTestSide": "simple",
+    "httpCacheSizeSide": "large",
+    "keptLaunchDiskLatched": "first",
+    "keptLaunchLatchedOrganization": "4fd62372-52c6-4f76-8671-b555f3b3691b",
+    "keptLaunchEdgeAnsweredAt": 1796482947000,
+    "keptLaunchCopyAnswers": {
+      "https://claude.ai/": {
+        "tag": "W/\"kept.3b5cc11928.1796449181.1796459547.b720eb3f01a2fcda.a9100574cf76.221bc2d7a5ae66fe.L0b7bcd92a6cebc41.771ee0561629af21.kb/crxkxYq/haOMPqEpffW4ry84au2jmj0bUnR5G3No=~dNIe4O5txFR8YP1afNLJRPID+ao8lb5SA+TxAH5GPfQ=~NnCEfB9LfIduIFs+BcbSYFM8tf0HHlVXKPhpy9hBuu0=~7uUsECBYz3+NvdiZ+rD8EOTdRrc4rdimEDGtwTD/Rm4=~Hm3gQYNjU+gvf5GvOFpz5E+FyVMwSLb/uKTQUO/b2b4=~hfNaBInfN4GIGCCpn3a10B/QcnO6wWbwBzRIOirPoZM=~R1LJU+9XAMsAhE6IhM1JuDGwsqYXF+0GkiOCe/VoOy4=~MFFRl98QROWcpEsKD/4SpEUeb7xoJZSJJPXBRLcbgFI=~JUm6ZerxejBWs9GZeSdbEkrgpjUF6CybPfwwxd8uleM=~Mbv0UDQsW2tAHyKEEziM6H82MtqPtP4Q9tpggLKN1NI=~9jCPFQkNGUqZQdTUY0JZJWEjyZHJ/2BIIgudTSsE5o0=~8i9zssw3g5XLX96V3oPbNtNyWpCEWhNqA6w2xak5dXc=~uTVHroyQfGpltB8m8SdIRMHNDQnK8slG1NklAYo/LFc=~7Zceyi9C3NbKrpg+vJpiZvCe87VCQmydlnHFHWnLjpw=~NGvKamQlyJd5l00qk5Q4Rp5B4rfFzGw6ijSbu+nyta0=~RxMkxSFGOXqaDUxZbHSAUV79n8W0Lhds4j0uhWBOlQo=~TzJKHfs/HK2thsN8FdMLo1l05nV/Ra24iorei2zurrQ=~PLaaRcJAd88s15NXyaoaMU27dAe0I8qjAXa/b3+Xt6g=~0NYVLoFwn6AVASsZ83njGHYw9Pne9/Z5Ng0SDNwldco=~yVFk3iv0vGE8Z8sjjhKzgkfY6QO/HcUWUeQiVsl0Kyk=~0BnnDkKRBpYoKz1tWee2iwwkmMrjUL+13GKjY6hmvq0=~p/8aKSl3nr37dmTGIy92VC0+mfjjHbwyeoNi1dn/WGY=~2Hx1dPpm5vtYoRgAgWB7uVQeYpzHgR+Sv+ur1Ld/sV4=~LPIJakY0dFy6SjVJluCWFofop/nTjCgwGLmVvnkKFSM=~xRVA8gSOvdlEzsiT5cjjFcWBbMgKAsdSS4i8LV5VXWc=~B4/SwSG+hQVHF7zmie7Cgi30s7wxYv2RcCscNNF4aoo=~vOuP7A0QJwuntFFsdmxPJiprI3kulAJoS6JfHgTJRw8=~BArqxHPTMqR0hZ/+VRjjlHqnjnrf88HDyiXYVU/JbG8=~0ZM+3HwFCswzmX8sFmhka8ILVsIpqi4p9stG5ZMqmFc=~MS82tIyp0Zx1hpY1zD7EYYAqkvRsyuplghOSDBVE9KI=~gPhhzw1msyFXMe8R/YoLK/RQ2DHhzRDSlS8kHCoI0Iw=~k4L4FPKywI/DiDPVqKu7HiPsazz7CB0KYxWtKy3X3vY=~nhEoWzzOfdqWcOgrdLf0QDxKc7UvtJq+XmVqWFdwhO4=~cHdm7W1n1MdhxIvYqg90NORZACnif5MRBzDtixYngqw=~lnoWQBMZvZ7cUvkdiiq1xnhs466CbIjVf+Jf1XuTuJw=~oVppmhBmE3wNWXrDYy6ATTupd8NT+MBlN1h6dx8wvJ4=~~~~PJyo+WgG+Axe~VnrVhneS3ttl7VQP4Vx9Tx7w3TUpaFkfGbuXWqadAyyovFCYYQyHjNsSPTq/4iIXxFvTZ9BU8NnJy7NxSC1g~rcdpF1OIX7dLSnFpmHTj~+4rOip/9HKSWMiftae+UzCMpgqRwQuVb~Rz5ztQLdVwv4WwwBuba/XhLFNCJa~1snoV9i+Vxgs~CczbfJ0YDm/WTLJ72RuNdpegqS2UBOdDoaRr+J+Z6f0=\"",
+        "at": 1796457477237
+      }
+    },
+    "keptLaunchStoredCopyTag": "W/\"kept.3b5cc11928.1796449181.1796459547.b720eb3f01a2fcda.a9100574cf76.221bc2d7a5ae66fe.L0b7bcd92a6cebc41.771ee0561629af21.kb/crxkxYq/haOMPqEpffW4ry84au2jmj0bUnR5G3No=~dNIe4O5txFR8YP1afNLJRPID+ao8lb5SA+TxAH5GPfQ=~NnCEfB9LfIduIFs+BcbSYFM8tf0HHlVXKPhpy9hBuu0=~7uUsECBYz3+NvdiZ+rD8EOTdRrc4rdimEDGtwTD/Rm4=~Hm3gQYNjU+gvf5GvOFpz5E+FyVMwSLb/uKTQUO/b2b4=~hfNaBInfN4GIGCCpn3a10B/QcnO6wWbwBzRIOirPoZM=~R1LJU+9XAMsAhE6IhM1JuDGwsqYXF+0GkiOCe/VoOy4=~MFFRl98QROWcpEsKD/4SpEUeb7xoJZSJJPXBRLcbgFI=~JUm6ZerxejBWs9GZeSdbEkrgpjUF6CybPfwwxd8uleM=~Mbv0UDQsW2tAHyKEEziM6H82MtqPtP4Q9tpggLKN1NI=~9jCPFQkNGUqZQdTUY0JZJWEjyZHJ/2BIIgudTSsE5o0=~8i9zssw3g5XLX96V3oPbNtNyWpCEWhNqA6w2xak5dXc=~uTVHroyQfGpltB8m8SdIRMHNDQnK8slG1NklAYo/LFc=~7Zceyi9C3NbKrpg+vJpiZvCe87VCQmydlnHFHWnLjpw=~NGvKamQlyJd5l00qk5Q4Rp5B4rfFzGw6ijSbu+nyta0=~RxMkxSFGOXqaDUxZbHSAUV79n8W0Lhds4j0uhWBOlQo=~TzJKHfs/HK2thsN8FdMLo1l05nV/Ra24iorei2zurrQ=~PLaaRcJAd88s15NXyaoaMU27dAe0I8qjAXa/b3+Xt6g=~0NYVLoFwn6AVASsZ83njGHYw9Pne9/Z5Ng0SDNwldco=~yVFk3iv0vGE8Z8sjjhKzgkfY6QO/HcUWUeQiVsl0Kyk=~0BnnDkKRBpYoKz1tWee2iwwkmMrjUL+13GKjY6hmvq0=~p/8aKSl3nr37dmTGIy92VC0+mfjjHbwyeoNi1dn/WGY=~2Hx1dPpm5vtYoRgAgWB7uVQeYpzHgR+Sv+ur1Ld/sV4=~LPIJakY0dFy6SjVJluCWFofop/nTjCgwGLmVvnkKFSM=~xRVA8gSOvdlEzsiT5cjjFcWBbMgKAsdSS4i8LV5VXWc=~B4/SwSG+hQVHF7zmie7Cgi30s7wxYv2RcCscNNF4aoo=~vOuP7A0QJwuntFFsdmxPJiprI3kulAJoS6JfHgTJRw8=~BArqxHPTMqR0hZ/+VRjjlHqnjnrf88HDyiXYVU/JbG8=~0ZM+3HwFCswzmX8sFmhka8ILVsIpqi4p9stG5ZMqmFc=~MS82tIyp0Zx1hpY1zD7EYYAqkvRsyuplghOSDBVE9KI=~gPhhzw1msyFXMe8R/YoLK/RQ2DHhzRDSlS8kHCoI0Iw=~k4L4FPKywI/DiDPVqKu7HiPsazz7CB0KYxWtKy3X3vY=~nhEoWzzOfdqWcOgrdLf0QDxKc7UvtJq+XmVqWFdwhO4=~cHdm7W1n1MdhxIvYqg90NORZACnif5MRBzDtixYngqw=~lnoWQBMZvZ7cUvkdiiq1xnhs466CbIjVf+Jf1XuTuJw=~oVppmhBmE3wNWXrDYy6ATTupd8NT+MBlN1h6dx8wvJ4=~~~~PJyo+WgG+Axe~VnrVhneS3ttl7VQP4Vx9Tx7w3TUpaFkfGbuXWqadAyyovFCYYQyHjNsSPTq/4iIXxFvTZ9BU8NnJy7NxSC1g~rcdpF1OIX7dLSnFpmHTj~+4rOip/9HKSWMiftae+UzCMpgqRwQuVb~Rz5ztQLdVwv4WwwBuba/XhLFNCJa~1snoV9i+Vxgs~CczbfJ0YDm/WTLJ72RuNdpegqS2UBOdDoaRr+J+Z6f0=\"",
+    "keptLaunchStoredCopyColor": "light",
+    "keptLaunchStoredCopyUrl": "https://claude.ai/",
+    "keptLaunchStoredCopyNotes": [
+      {
+        "tag": "W/\"kept.3b5cc11928.1796449181.1796459547.b720eb3f01a2fcda.a9100574cf76.221bc2d7a5ae66fe.L0b7bcd92a6cebc41.771ee0561629af21.kb/crxkxYq/haOMPqEpffW4ry84au2jmj0bUnR5G3No=~dNIe4O5txFR8YP1afNLJRPID+ao8lb5SA+TxAH5GPfQ=~NnCEfB9LfIduIFs+BcbSYFM8tf0HHlVXKPhpy9hBuu0=~7uUsECBYz3+NvdiZ+rD8EOTdRrc4rdimEDGtwTD/Rm4=~Hm3gQYNjU+gvf5GvOFpz5E+FyVMwSLb/uKTQUO/b2b4=~hfNaBInfN4GIGCCpn3a10B/QcnO6wWbwBzRIOirPoZM=~R1LJU+9XAMsAhE6IhM1JuDGwsqYXF+0GkiOCe/VoOy4=~MFFRl98QROWcpEsKD/4SpEUeb7xoJZSJJPXBRLcbgFI=~JUm6ZerxejBWs9GZeSdbEkrgpjUF6CybPfwwxd8uleM=~Mbv0UDQsW2tAHyKEEziM6H82MtqPtP4Q9tpggLKN1NI=~9jCPFQkNGUqZQdTUY0JZJWEjyZHJ/2BIIgudTSsE5o0=~8i9zssw3g5XLX96V3oPbNtNyWpCEWhNqA6w2xak5dXc=~uTVHroyQfGpltB8m8SdIRMHNDQnK8slG1NklAYo/LFc=~7Zceyi9C3NbKrpg+vJpiZvCe87VCQmydlnHFHWnLjpw=~NGvKamQlyJd5l00qk5Q4Rp5B4rfFzGw6ijSbu+nyta0=~RxMkxSFGOXqaDUxZbHSAUV79n8W0Lhds4j0uhWBOlQo=~TzJKHfs/HK2thsN8FdMLo1l05nV/Ra24iorei2zurrQ=~PLaaRcJAd88s15NXyaoaMU27dAe0I8qjAXa/b3+Xt6g=~0NYVLoFwn6AVASsZ83njGHYw9Pne9/Z5Ng0SDNwldco=~yVFk3iv0vGE8Z8sjjhKzgkfY6QO/HcUWUeQiVsl0Kyk=~0BnnDkKRBpYoKz1tWee2iwwkmMrjUL+13GKjY6hmvq0=~p/8aKSl3nr37dmTGIy92VC0+mfjjHbwyeoNi1dn/WGY=~2Hx1dPpm5vtYoRgAgWB7uVQeYpzHgR+Sv+ur1Ld/sV4=~LPIJakY0dFy6SjVJluCWFofop/nTjCgwGLmVvnkKFSM=~xRVA8gSOvdlEzsiT5cjjFcWBbMgKAsdSS4i8LV5VXWc=~B4/SwSG+hQVHF7zmie7Cgi30s7wxYv2RcCscNNF4aoo=~vOuP7A0QJwuntFFsdmxPJiprI3kulAJoS6JfHgTJRw8=~BArqxHPTMqR0hZ/+VRjjlHqnjnrf88HDyiXYVU/JbG8=~0ZM+3HwFCswzmX8sFmhka8ILVsIpqi4p9stG5ZMqmFc=~MS82tIyp0Zx1hpY1zD7EYYAqkvRsyuplghOSDBVE9KI=~gPhhzw1msyFXMe8R/YoLK/RQ2DHhzRDSlS8kHCoI0Iw=~k4L4FPKywI/DiDPVqKu7HiPsazz7CB0KYxWtKy3X3vY=~nhEoWzzOfdqWcOgrdLf0QDxKc7UvtJq+XmVqWFdwhO4=~cHdm7W1n1MdhxIvYqg90NORZACnif5MRBzDtixYngqw=~lnoWQBMZvZ7cUvkdiiq1xnhs466CbIjVf+Jf1XuTuJw=~oVppmhBmE3wNWXrDYy6ATTupd8NT+MBlN1h6dx8wvJ4=~~~~PJyo+WgG+Axe~VnrVhneS3ttl7VQP4Vx9Tx7w3TUpaFkfGbuXWqadAyyovFCYYQyHjNsSPTq/4iIXxFvTZ9BU8NnJy7NxSC1g~rcdpF1OIX7dLSnFpmHTj~+4rOip/9HKSWMiftae+UzCMpgqRwQuVb~Rz5ztQLdVwv4WwwBuba/XhLFNCJa~1snoV9i+Vxgs~CczbfJ0YDm/WTLJ72RuNdpegqS2UBOdDoaRr+J+Z6f0=\"",
+        "url": "https://claude.ai/",
+        "appVersion": "18.35363.2"
+      },
+      {
+        "tag": "W/\"kept.3b5cc11928.1796449181.1796459516.b720eb3f01a2fcda.a9100574cf76.221bc2d7a5ae66fe.L0b7bcd92a6cebc41.771ee0561629af21.kb/crxkxYq/haOMPqEpffW4ry84au2jmj0bUnR5G3No=~dNIe4O5txFR8YP1afNLJRPID+ao8lb5SA+TxAH5GPfQ=~NnCEfB9LfIduIFs+BcbSYFM8tf0HHlVXKPhpy9hBuu0=~7uUsECBYz3+NvdiZ+rD8EOTdRrc4rdimEDGtwTD/Rm4=~Hm3gQYNjU+gvf5GvOFpz5E+FyVMwSLb/uKTQUO/b2b4=~hfNaBInfN4GIGCCpn3a10B/QcnO6wWbwBzRIOirPoZM=~R1LJU+9XAMsAhE6IhM1JuDGwsqYXF+0GkiOCe/VoOy4=~MFFRl98QROWcpEsKD/4SpEUeb7xoJZSJJPXBRLcbgFI=~JUm6ZerxejBWs9GZeSdbEkrgpjUF6CybPfwwxd8uleM=~Mbv0UDQsW2tAHyKEEziM6H82MtqPtP4Q9tpggLKN1NI=~9jCPFQkNGUqZQdTUY0JZJWEjyZHJ/2BIIgudTSsE5o0=~8i9zssw3g5XLX96V3oPbNtNyWpCEWhNqA6w2xak5dXc=~uTVHroyQfGpltB8m8SdIRMHNDQnK8slG1NklAYo/LFc=~7Zceyi9C3NbKrpg+vJpiZvCe87VCQmydlnHFHWnLjpw=~NGvKamQlyJd5l00qk5Q4Rp5B4rfFzGw6ijSbu+nyta0=~RxMkxSFGOXqaDUxZbHSAUV79n8W0Lhds4j0uhWBOlQo=~TzJKHfs/HK2thsN8FdMLo1l05nV/Ra24iorei2zurrQ=~PLaaRcJAd88s15NXyaoaMU27dAe0I8qjAXa/b3+Xt6g=~0NYVLoFwn6AVASsZ83njGHYw9Pne9/Z5Ng0SDNwldco=~yVFk3iv0vGE8Z8sjjhKzgkfY6QO/HcUWUeQiVsl0Kyk=~0BnnDkKRBpYoKz1tWee2iwwkmMrjUL+13GKjY6hmvq0=~p/8aKSl3nr37dmTGIy92VC0+mfjjHbwyeoNi1dn/WGY=~2Hx1dPpm5vtYoRgAgWB7uVQeYpzHgR+Sv+ur1Ld/sV4=~LPIJakY0dFy6SjVJluCWFofop/nTjCgwGLmVvnkKFSM=~xRVA8gSOvdlEzsiT5cjjFcWBbMgKAsdSS4i8LV5VXWc=~B4/SwSG+hQVHF7zmie7Cgi30s7wxYv2RcCscNNF4aoo=~vOuP7A0QJwuntFFsdmxPJiprI3kulAJoS6JfHgTJRw8=~BArqxHPTMqR0hZ/+VRjjlHqnjnrf88HDyiXYVU/JbG8=~0ZM+3HwFCswzmX8sFmhka8ILVsIpqi4p9stG5ZMqmFc=~MS82tIyp0Zx1hpY1zD7EYYAqkvRsyuplghOSDBVE9KI=~gPhhzw1msyFXMe8R/YoLK/RQ2DHhzRDSlS8kHCoI0Iw=~k4L4FPKywI/DiDPVqKu7HiPsazz7CB0KYxWtKy3X3vY=~nhEoWzzOfdqWcOgrdLf0QDxKc7UvtJq+XmVqWFdwhO4=~cHdm7W1n1MdhxIvYqg90NORZACnif5MRBzDtixYngqw=~lnoWQBMZvZ7cUvkdiiq1xnhs466CbIjVf+Jf1XuTuJw=~oVppmhBmE3wNWXrDYy6ATTupd8NT+MBlN1h6dx8wvJ4=~~~~PJyo+WgG+Axe~VnrVhneS3ttl7VQP4Vx9Tx7w3TUpaFkfGbuXWqadAyyovFCYYQyHjNsSPTq/4iIXxFvTZ9BU8NnJy7NxSC1g~rcdpF1OIX7dLSnFpmHTj~+4rOip/9HKSWMiftae+UzCMpgqRwQuVb~Rz5ztQLdVwv4WwwBuba/XhLFNCJa~1snoV9i+Vxgs~hQbrXO16HoPkEqaB4kHV2biqKgUt9DjzkDNhhA/PLb4=\"",
+        "url": "https://claude.ai/?keptCheck=1",
+        "appVersion": "18.35363.2"
+      },
+      {
+        "tag": "W/\"kept.570313bdea.1796405992.1796418294.316eb73ff96b4ffb.be100574cf76.9cc54d55447af148.L475c34d12f8aa855.845b03394a75ec17.n9dib0r8GvYiqt6mQFzTBed1o80CpVSeQBml92X6baw=~6xAG5Iz+pV94NgSqktCgyANdqADSnrd3l6HG3TjHd4Q=~NnCEfB9LfIduIFs+BcbSYFM8tf0HHlVXKPhpy9hBuu0=~7uUsECBYz3+NvdiZ+rD8EOTdRrc4rdimEDGtwTD/Rm4=~37wRpYn6H7MhoK1QtncWZpLjuaj9/drN4JrjZ5xGXHo=~hfNaBInfN4GIGCCpn3a10B/QcnO6wWbwBzRIOirPoZM=~R1LJU+9XAMsAhE6IhM1JuDGwsqYXF+0GkiOCe/VoOy4=~MFFRl98QROWcpEsKD/4SpEUeb7xoJZSJJPXBRLcbgFI=~h3WEDMKWMLbsf5+WaJWfGI+8nKX5oQbizv9BGbAt8F0=~Mbv0UDQsW2tAHyKEEziM6H82MtqPtP4Q9tpggLKN1NI=~WAf0xyFfVnEkdN1q4HmZ1vmW5m+ohZjIO0sokAFgu+M=~e7iOXeLrVeYXhoxjNDrTsUupFaMR5Y1LZtZLk3O5Zzw=~uTVHroyQfGpltB8m8SdIRMHNDQnK8slG1NklAYo/LFc=~mWqW0LCLUSgQoealgqszfYaTnxvgesB9SY+DUFHfrTY=~KMj8SDvFzrn+h9V1hpRQ0I0jF1oiYabl4AIE5xX/Xz0=~vevO22adW0w39JpLcaZBM2FW4VQkfVhIWBblZpv8F2Y=~TzJKHfs/HK2thsN8FdMLo1l05nV/Ra24iorei2zurrQ=~PLaaRcJAd88s15NXyaoaMU27dAe0I8qjAXa/b3+Xt6g=~bx1eP1r0Q8NG52OUDa38A5hZRb8eGK4eEx5KT75EqN8=~z6EwUxPx+D3KOWRcm+NVSUEBr8+jpGNhIvzHH+ioG7c=~K53JNYj0dQA42Kv+CQyzbsELh0Rw4zfNirwEtxkWzT4=~XKBRgvfsdJT62lGeV37JjRDMDQLYl3Ojo+VH3g0zlsE=~yA8ox/bZQrn6HtkPScd1WC1k025g+TTL/1Jd2ZoYwhk=~LPIJakY0dFy6SjVJluCWFofop/nTjCgwGLmVvnkKFSM=~xRVA8gSOvdlEzsiT5cjjFcWBbMgKAsdSS4i8LV5VXWc=~DTABTCH2sll4yoJ275s+xtvXW5KXLQRqiowZFmSPsdM=~vOuP7A0QJwuntFFsdmxPJiprI3kulAJoS6JfHgTJRw8=~tkynunqCzdGrIPYrshh/uxiKC2YjQlplv1KJlsZw2P8=~+fhDA2kSSUrVIUoEnh/gNFq7T8+q9GBzGEVxT2mkYjQ=~Ca3u4Xd6nAIRdSN5qwXxT5MQBKH7bkI8O1+x4UU6Qy4=~GrnR8spFP/Btv8v8j8AQ8goyq3YdkEJWNVs7PtrANz8=~k4L4FPKywI/DiDPVqKu7HiPsazz7CB0KYxWtKy3X3vY=~nhEoWzzOfdqWcOgrdLf0QDxKc7UvtJq+XmVqWFdwhO4=~cHdm7W1n1MdhxIvYqg90NORZACnif5MRBzDtixYngqw=~O0LqYpAqcf59IfeTZAOhMlxeulM8StS0U+YA9MJNiq4=~oVppmhBmE3wNWXrDYy6ATTupd8NT+MBlN1h6dx8wvJ4=~~~~PJyo+WgG+Axe~VnrVhneS3ttl7VQP4Vx9Tx7w3TUpaFkfGbuXWqadAyyovFCYYQyHjNsSPTq/4iIXxFvTZ9BU8NnJy7NxSC1g~rcdpF1OIX7dLSnFpmHTj~+4rOip/9HKSWMiftae+UzCMpgqRwQuVb~Rz5ztQLdVwv4WwwBuba/XhLFNCJa~1snoV9i+Vxgs~IZ6eMJ0mcVzZX6Qt7NH/u7vUX5YSvzaf5ejj3NedpS4=\"",
+        "url": "https://claude.ai/",
+        "appVersion": "18.35363.2"
+      },
+      {
+        "tag": "W/\"kept.317643472b.1796377423.1796385080.72d33f318787918f.be100574cf70.9cc54d55447af148.L7ab37c1c9425a3e3.845b03394a75ec17.iomvCi1myUDFMtsQ+8Sv8CwdAHsXO+T2NKwtEdMpJ3U=~6xAG5Iz+pV94NgSqktCgyANdqADSnrd3l6HG3TjHd4Q=~NnCEfB9LfIduIFs+BcbSYFM8tf0HHlVXKPhpy9hBuu0=~7uUsECBYz3+NvdiZ+rD8EOTdRrc4rdimEDGtwTD/Rm4=~37wRpYn6H7MhoK1QtncWZpLjuaj9/drN4JrjZ5xGXHo=~hfNaBInfN4GIGCCpn3a10B/QcnO6wWbwBzRIOirPoZM=~R1LJU+9XAMsAhE6IhM1JuDGwsqYXF+0GkiOCe/VoOy4=~MFFRl98QROWcpEsKD/4SpEUeb7xoJZSJJPXBRLcbgFI=~h3WEDMKWMLbsf5+WaJWfGI+8nKX5oQbizv9BGbAt8F0=~wnMwzyVmw9q0iVYXr0p78xIKymx+7kW05bjOKLFJ44M=~+lJZfm2ZGAJZk13ZxEe0QRFZC70uRo7OLG48tfVTqcg=~nXuzBed5+U2qQgHuQJL2O29TiaiZq04PDDP8oR5VuHs=~uTVHroyQfGpltB8m8SdIRMHNDQnK8slG1NklAYo/LFc=~mWqW0LCLUSgQoealgqszfYaTnxvgesB9SY+DUFHfrTY=~oGFP6RCJfCVndRtmBdb5deoGHa5pEL9wuYEjyLCwlbg=~eTZOAOYALmCsA+nU7g2Z8pvkjaoX9fNdCFaLnbKbJVA=~TzJKHfs/HK2thsN8FdMLo1l05nV/Ra24iorei2zurrQ=~PLaaRcJAd88s15NXyaoaMU27dAe0I8qjAXa/b3+Xt6g=~ERXMjE4BYELUt7QxJ8TOOpvjHtDGmKhQtwtKpVY71NE=~fcx8kOZOIDjRCgW44T4GLjYTFq6C35ZnMHj2dyZJ5yg=~V/AaZz8F3P0VzElj+akqW4Sc72/KB9ZxgXO6JxEb0Xc=~0diTOPFMrppG3Ab7S+syKlsjI/RTu7R4EqeUHZ5FcKM=~LPIJakY0dFy6SjVJluCWFofop/nTjCgwGLmVvnkKFSM=~xRVA8gSOvdlEzsiT5cjjFcWBbMgKAsdSS4i8LV5VXWc=~DTABTCH2sll4yoJ275s+xtvXW5KXLQRqiowZFmSPsdM=~vOuP7A0QJwuntFFsdmxPJiprI3kulAJoS6JfHgTJRw8=~tkynunqCzdGrIPYrshh/uxiKC2YjQlplv1KJlsZw2P8=~DUJE06fKzPsNfIVGJdOmpu5XXZbG3caLv2LDCk6PqTo=~Ca3u4Xd6nAIRdSN5qwXxT5MQBKH7bkI8O1+x4UU6Qy4=~+uaLte2VpH5e/hvBmGvjWF6yFARZixS4rLEjcud8CVg=~k4L4FPKywI/DiDPVqKu7HiPsazz7CB0KYxWtKy3X3vY=~nhEoWzzOfdqWcOgrdLf0QDxKc7UvtJq+XmVqWFdwhO4=~cHdm7W1n1MdhxIvYqg90NORZACnif5MRBzDtixYngqw=~Pbks51I8qyxMKLBpB+vm9xmI9EzlurT9nVKVx2N/VEw=~oVppmhBmE3wNWXrDYy6ATTupd8NT+MBlN1h6dx8wvJ4=~~~~PJyo+WgG+Axe~VnrVhneS3ttl7VQP4Vx9Tx7w3TUpaFkfGbuXWqadAyyovFCYYQyHjNsSPTq/4iIXxFvTZ9BU8NnJy7NxSC1g~rcdpF1OIX7dLSnFpmHTj~+4rOip/9HKSWMiftae+UzCMpgqRwQuVb~Rz5ztQLdVwv4WwwBuba/XhLFNCJa~1snoV9i+Vxgs~5DKru2XnbuMfnmXIgHRvhV2mpnSSCjWnwOJqtCwvqQY=\"",
+        "url": "https://claude.ai/",
+        "appVersion": "18.35363.0"
+      }
+    ],
+    "launchWorkHoldDisabledLatched": true,
+    "pageCodeCacheOffLatched": true,
+    "readyHandlerTurnsLatched": true,
+    "launchChunkCacheLatched": true,
+    "launchImageReadLatched": true,
+    "customShortcutsLatched": true,
+    "sandboxStatusOffMainLatched": true,
+    "launchImportsAfterRequestLatched": true,
+    "cookieFileWaitLatched": true,
+    "crashpadUploadLatched": true,
+    "errorReportsToIntakeLatched": true,
+    "runRecordsToIntakeLatched": true,
+    "sidebarMode": "chat",
+    "bypassPermissionsGateByAccount": {
+      "aa030dfe-37f7-417b-9371-81c8f8b2a30a": false
+    },
+    "coworkWebSearchEnabled": true,
+    "coworkModelAutoFallbackByAccount": {
+      "aa030dfe-37f7-417b-9371-81c8f8b2a30a": true
+    },
+    "keepAwakeEnabled": true,
+    "remoteToolsDeviceName": "geekom",
+    "epitaxyPrefs": {
+      "starred-local-code-sessions": [],
+      "starred-cowork-spaces": [],
+      "starred-session-groups": [],
+      "dframe-local-slice": {
+        "pinnedOrder": [],
+        "homeProjectsPinnedOrder": []
+      },
+      "desktop-frame.paneStore.v1": {
+        "state": {
+          "extraPanesByMode": {},
+          "colWeightsByMode": {},
+          "rowSplit": 0.5,
+          "draftNonce": 0,
+          "lastPrimaryCodeSession": {
+            "id": "session_01Mze8xNWJ6sP2jW7UJdch31",
+            "type": "remote"
+          }
+        },
+        "version": 4
+      },
+      "dframe-group-scopes": {},
+      "ccd-sessions-filter": {
+        "state": {
+          "selectedProjects": []
+        },
+        "version": 0
+      },
+      "starred-local-routines": [],
+      "dframe-code-sections": {
+        "aa030dfe-37f7-417b-9371-81c8f8b2a30a/4fd62372-52c6-4f76-8671-b555f3b3691b": {
+          "sections": [
+            {
+              "id": "pinned",
+              "kind": "pinned",
+              "v": 2,
+              "name": "",
+              "order": 0,
+              "sortBy": "recency",
+              "ascending": false,
+              "show": {
+                "metadata": false,
+                "emptyGroups": false,
+                "sideChats": false,
+                "slack": true
+              },
+              "collapsed": false,
+              "shown": true
+            },
+            {
+              "id": "routines",
+              "kind": "routines",
+              "v": 2,
+              "name": "",
+              "order": 1,
+              "sortBy": "recency",
+              "ascending": false,
+              "show": {
+                "metadata": false,
+                "emptyGroups": false,
+                "sideChats": false,
+                "slack": true
+              },
+              "collapsed": true,
+              "shown": false
+            },
+            {
+              "id": "sessions",
+              "kind": "sessions",
+              "v": 2,
+              "name": "",
+              "order": 2,
+              "sortBy": "recency",
+              "ascending": false,
+              "show": {
+                "metadata": false,
+                "emptyGroups": false,
+                "sideChats": false,
+                "slack": true
+              },
+              "collapsed": false,
+              "shown": true
+            }
+          ],
+          "migratedFrom": 1,
+          "prefsSeeded": true
+        }
+      },
+      "epitaxy-terminal-copy-on-select": true,
+      "epitaxy-terminal-cursor-style": "underline",
+      "epitaxy-auto-default-notice-seen.aa030dfe-37f7-417b-9371-81c8f8b2a30a": true,
+      "projects.harborSeen.aa030dfe-37f7-417b-9371-81c8f8b2a30a": {},
+      "epitaxy.lateViewDefault": false
+    }
+  }
+}

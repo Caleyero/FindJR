@@ -188,6 +188,13 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
 - **Nunca se borra automáticamente** (decisión del usuario: «registrar y avisar»). Botón «Duplicados (N)»;
   el usuario elige qué conservar en cada grupo. `indexador.resolver_duplicados` vuelve a calcular las dos
   huellas justo antes de enviar a la Papelera. `meta.duplicados_revisados` marca las copias «nuevas».
+- **Lista de exclusión de SyncBiblioteca** (diciembre 2026, a petición del usuario): en una fuente que recibe de la
+  oficina (`traer_origen` o `traspaso = recibir`), `resolver_duplicados` apunta lo eliminado en
+  `<carpeta>/.sync_excludes.txt` (`anotar_exclusiones`; rutas con «/», sin repetir), que SyncBiblioteca se salta
+  al copiar. Sin ello, la copia borrada volvía cada noche porque sigue en la oficina (pasó con ~330 archivos:
+  la copia nocturna los reponía y se volvían a borrar). El formato y la cabecera son los del Oráculo antiguo, que
+  ya lo hacía. Solo la ventana de duplicados; «Eliminar archivo» no lo apunta. SyncBiblioteca tampoco propaga
+  renombrados ni borrados de la oficina: el nombre antiguo se queda en casa y sale como duplicado.
 - Invariantes (comprobados en las pruebas): ninguna copia tiene documento; ninguna principal sin documento;
   sin cadenas (copia de una copia); la copia tiene la misma huella que su principal.
 
@@ -392,6 +399,17 @@ POST `/api/heartbeat`, `/api/sync`, `/api/open_location` (abre el Explorador en 
 `/api/expedientes` (crear {nombre, notas, color}), `/api/expedientes/<id>` (modificar), `/api/expedientes/<id>/borrar`,
 `/api/expedientar` (`expediente_id`, `accion` poner|quitar, `doc_ids` o `busqueda`), `/api/origen/traer`,
 `/api/fuente/activar {id}`, `/api/fuentes` (crear), `/api/fuentes/<id>` (modificar), `/api/fuentes/<id>/borrar`.
+
+### Servidor MCP para Claude Desktop (`tools/mcp_finderjr.py`, diciembre 2026, a petición del usuario)
+- Expone el índice a Claude Desktop en cualquier chat o proyecto: `buscar`, `leer_documento`, `listar_expedientes`,
+  `listar_etiquetas`, `estado`. Se declara en `%APPDATA%\Claude\claude_desktop_config.json` (`mcpServers.finderjr`,
+  `command` = ruta completa de `python.exe`, `args` = ruta del script). Claude Desktop lo arranca por stdio.
+- **Solo lectura**: abre `data/finder_index_<fuente>.db` y `etiquetas_<fuente>.db` con `mode=ro`; no escribe nunca ni
+  necesita que FinderJR esté en marcha. Fuente por defecto: `profesional`.
+- Solo stdlib (MCP por stdio = JSON-RPC, un JSON por línea) y **no importa `app_finder.py`** (carga PyMuPDF y lanza
+  hilos): `parse_search`, variantes numéricas y BM25 están **copiados**. Si se cambia la búsqueda en `app_finder.py`,
+  replicarlo en el script.
+- Prueba rápida en consola: `python tools\mcp_finderjr.py --probar palabra`. Tras cambiarlo, reiniciar Claude Desktop.
 
 ### Ciclo de vida del proceso
 - Por defecto (`iniciar_finderjr.bat` con doble clic) abre el navegador y **se apaga solo** al cerrar la

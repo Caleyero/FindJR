@@ -574,17 +574,61 @@ def eliminar(doc_id: int, con_copias: bool = False, fid: Optional[str] = None) -
         _SYNC_LOCK.release()
 
 
+# ------------------------------------------------------------------------------
+# Lista de exclusión de SyncBiblioteca
+# ------------------------------------------------------------------------------
+
+ARCHIVO_EXCLUSIONES = ".sync_excludes.txt"
+_CABECERA_EXCLUSIONES = ("# Archivos duplicados eliminados por Oráculo\n"
+                         "# SyncBiblioteca no volverá a copiarlos\n")
+
+
+def recibe_de_origen(fte: Dict[str, Any]) -> bool:
+    """La fuente recibe archivos de otro puesto (SyncBiblioteca): lo que se borra aquí volvería a llegar."""
+    return bool(fte.get("traer_origen")) or fte.get("traspaso") == "recibir"
+
+
+def anotar_exclusiones(fte: Dict[str, Any], rutas_rel: List[str]) -> int:
+    """Añade rutas a `<carpeta>/.sync_excludes.txt`, que SyncBiblioteca se salta al copiar: así un
+    duplicado eliminado aquí no vuelve en la siguiente copia aunque siga existiendo en el origen.
+    Rutas relativas con «/»; no repite las que ya están. Devuelve cuántas se han añadido."""
+    root = biblioteca_path(fte)
+    if not root or not os.path.isdir(root) or not rutas_rel:
+        return 0
+    path = os.path.join(root, ARCHIVO_EXCLUSIONES)
+    existentes = set()
+    texto = ""
+    if os.path.exists(path):
+        with open(path, encoding="utf-8", errors="replace") as f:
+            texto = f.read()
+        existentes = {l.strip().replace("\\", "/") for l in texto.splitlines()}
+    nuevas = list(dict.fromkeys(r.replace("\\", "/") for r in rutas_rel))
+    nuevas = [r for r in nuevas if r and r not in existentes]
+    if not nuevas:
+        return 0
+    with open(path, "a", encoding="utf-8", newline="\n") as f:
+        if not texto:
+            f.write(_CABECERA_EXCLUSIONES)
+        elif not texto.endswith("\n"):
+            f.write("\n")
+        f.write("\n".join(nuevas) + "\n")
+    return len(nuevas)
+
+
 def resolver_duplicados(grupos: List[Dict[str, Any]], fid: Optional[str] = None) -> Dict[str, Any]:
     """Elimina (a la Papelera) las copias que el usuario ha descartado en cada grupo de duplicados y
     deja indexada la que ha elegido conservar. grupos = [{conservar: archivo_id, eliminar: [archivo_id…]}].
 
     Antes de enviar nada a la Papelera se vuelve a calcular la huella de los dos archivos: solo se
     elimina lo que en ese momento sigue siendo idéntico byte a byte a lo que se conserva. Las etiquetas de
-    lo eliminado pasan a lo conservado. Los errores de un archivo no detienen el resto."""
+    lo eliminado pasan a lo conservado. Los errores de un archivo no detienen el resto.
+    Si la fuente recibe de otro puesto, lo eliminado se apunta en la lista de exclusión de SyncBiblioteca."""
     if not _SYNC_LOCK.acquire(timeout=5):
         raise ValueError("Hay una sincronización en curso. Inténtalo de nuevo en cuanto termine.")
     res: Dict[str, Any] = {"status": "ok", "eliminados": 0, "bytes": 0, "errores": []}
+    eliminadas: List[str] = []
     try:
+        fte = fuente(load_config(), fid)
         conn = get_conn(fid)
         try:
             for g in grupos:
@@ -629,8 +673,14 @@ def resolver_duplicados(grupos: List[Dict[str, Any]], fid: Optional[str] = None)
                         conn.execute("DELETE FROM archivos WHERE id = ?", (d["id"],))
                     res["eliminados"] += 1
                     res["bytes"] += d["size"]
+                    eliminadas.append(d["ruta_rel"])
             with conn:
                 duplicados.refrescar_rutas(conn)
+            if eliminadas and recibe_de_origen(fte):
+                try:
+                    res["excluidos"] = anotar_exclusiones(fte, eliminadas)
+                except OSError as e:
+                    res["errores"].append(f"No se ha podido actualizar la lista de exclusión de SyncBiblioteca: {e}")
             return res
         finally:
             conn.close()
