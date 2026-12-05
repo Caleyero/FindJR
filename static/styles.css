@@ -1509,6 +1509,19 @@ mark.hl {
   cursor: pointer;
   padding: 0 4px;
 }
+.bulk-download {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+.bulk-download:hover {
+  background: #fde047;
+}
+.bulk-download .icon {
+  width: 14px;
+  height: 14px;
+}
 
 /* Etiquetas en la previsualización */
 .prev-tags {

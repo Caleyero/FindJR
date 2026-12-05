@@ -321,6 +321,9 @@
         </div>
         <div class="bulk-info" id="bulkInfo" style="display: none;">
           <span id="bulkInfoText">0 marcados</span>
+          <button type="button" class="bulk-clear bulk-download" id="btnBulkDownload" title="Descargar los documentos marcados" aria-label="Descargar los marcados">
+            <svg class="icon"><use href="#ico-download"></use></svg>
+          </button>
           <button type="button" class="bulk-clear" id="btnClearChecks" title="Desmarcar todos (Esc)">&times;</button>
         </div>
         <button type="button" class="btn btn-sm btn-tag-menu" id="btnTagMenu" title="Poner o quitar etiquetas a los documentos marcados o a todos los resultados">
@@ -401,9 +404,9 @@
           </div>
 
           <div class="preview-actions">
-            <a class="btn btn-sm btn-primary" id="btnDownloadSinglePdf" href="#" title="Descargar el documento">
-              <svg class="icon"><use href="#ico-download"></use></svg> Descargar
-            </a>
+            <button type="button" class="btn btn-sm btn-primary" id="btnDownload" disabled title="Marca con la casilla los documentos que quieras descargar">
+              <svg class="icon"><use href="#ico-download"></use></svg> <span id="btnDownloadText">Descargar</span>
+            </button>
             <a class="btn btn-sm btn-outline" id="btnOpenNewTab" href="#" target="_blank" title="Abrir en una pestaña nueva">
               <svg class="icon"><use href="#ico-external-link"></use></svg> Abrir
             </a>
@@ -648,6 +651,25 @@
       <div class="modal-footer">
         <button class="btn btn-outline" id="btnCancelDelete">Cancelar</button>
         <button class="btn btn-danger" id="btnConfirmDelete"><svg class="icon"><use href="#ico-trash"></use></svg> Enviar a la Papelera</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DESCARGA DE VARIOS DOCUMENTOS: ZIP o archivos separados -->
+  <div class="modal-backdrop" id="downloadModal" style="display: none;">
+    <div class="modal-dialog modal-small">
+      <div class="modal-header">
+        <h3 class="modal-title"><svg class="icon"><use href="#ico-download"></use></svg> Descargar <span id="downloadN"></span></h3>
+        <button class="modal-close" id="btnCloseDownload">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="delete-q">¿Cómo quieres descargarlos?</p>
+        <small class="form-help" id="downloadHelp"></small>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" id="btnCancelDownload">Cancelar</button>
+        <button class="btn btn-outline" id="btnDownloadSeparados"><svg class="icon"><use href="#ico-copy"></use></svg> Archivos separados</button>
+        <button class="btn btn-primary" id="btnDownloadZip"><svg class="icon"><use href="#ico-download"></use></svg> Comprimido (ZIP)</button>
       </div>
     </div>
   </div>

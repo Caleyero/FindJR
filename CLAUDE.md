@@ -326,6 +326,16 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
   ~3 min; después solo lo nuevo.
 - `excluded_dirs` excluye por nombre de carpeta en cualquier nivel (`dbGes26_Backup`).
 
+### Descarga (`iniciarDescarga` en `app.js`, `zip_docs`, diciembre 2026, a petición del usuario)
+- Solo descarga los documentos **marcados con la casilla**, nunca el abierto: sin marcados, «Descargar» de la
+  previsualización está desactivado (también hay un icono de descarga en el indicador «N marcados» de Resultados).
+- Uno: diálogo «Guardar como». Varios: ventana que pregunta **ZIP o archivos separados** antes del diálogo de Windows.
+  ZIP: `GET /api/export/zip` (orden de los resultados, nombres repetidos → «a (2).pdf», en un temporal y enviado en
+  trozos; `compresslevel=1` porque PDF/Office ya van comprimidos). Separados: carpeta elegida con `showDirectoryPicker`,
+  sin pisar archivos que ya estén.
+- Usa la API de acceso a archivos (`showSaveFilePicker`/`showDirectoryPicker`, Chrome/Edge en el PC). Sin ella
+  (Firefox, móvil) cae a la descarga normal del navegador (separados = una descarga tras otra).
+
 ### Renombrado (`indexador.renombrar`, `POST /api/doc/<id>/renombrar {nombre}`)
 - Renombra en disco en la misma carpeta, conservando la extensión original (también sus mayúsculas).
   `validar_nombre` aplica las reglas de Windows (caracteres prohibidos, reservados, punto/espacio final,
@@ -372,7 +382,7 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
 ### API
 Por el listener remoto solo se admiten los GET y los POST de `remoto.RUTAS_POST_REMOTAS`.
 GET `/api/info`, `/api/search`, `/api/status`, `/api/calendario`, `/api/config`, `/api/doc/<id>[/pdf|/page_image|/anotaciones]`,
-`/api/export/csv`, `/api/export/pdf_bundle` (une hasta 300 PDF filtrados), `/api/etiquetas` (con recuentos),
+`/api/export/csv`, `/api/export/pdf_bundle` (une hasta 300 PDF filtrados), `/api/export/zip?ids=1,2` (ZIP de hasta 500 documentos), `/api/etiquetas` (con recuentos),
 `/api/fuentes`, `/api/duplicados`, `/api/traspaso`, `/api/archivo/<id>/pdf` (también copias), `/api/expedientes` (con recuentos).
 POST `/api/heartbeat`, `/api/sync`, `/api/open_location` (abre el Explorador en el archivo), `/api/open_file` (lo abre con su programa),
 `/api/layout` (guarda anchos de paneles en `finder_config.json`), `/api/config`,

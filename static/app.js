@@ -427,7 +427,6 @@ async function selectDocument(docId, scrollIntoView = true) {
     renderPreviewCopias();
     document.getElementById("previewToolbar").style.display = "flex";
     document.getElementById("previewPlaceholder").style.display = "none";
-    document.getElementById("btnDownloadSinglePdf").href = `/api/doc/${doc.id}/pdf?download=1${fuenteQuery()}`;
     const pdf = esPdf(doc);
     const btnAbrir = document.getElementById("btnOpenNewTab");
     btnAbrir.href = `/api/doc/${doc.id}/pdf?${fuenteQuery().slice(1)}`;
@@ -1135,6 +1134,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (document.getElementById("expModal").style.display !== "none") return closeExpModal();
       if (document.getElementById("tagsModal").style.display !== "none") return closeTagsModal();
       if (deleteModalOpen()) return closeDeleteModal();
+      if (downloadModalOpen()) return closeDownloadModal();
       if (dupsModalOpen()) return closeDupsModal();
       if (document.getElementById("traspasoModal").style.display !== "none") return closeTraspasoModal();
       if (state.checked.size && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return clearChecks();
@@ -1147,7 +1147,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
     }
     if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName) && document.activeElement.type !== "checkbox") return;
-    if (deleteModalOpen() || dupsModalOpen()) return;
+    if (deleteModalOpen() || dupsModalOpen() || downloadModalOpen()) return;
     if (e.key === "Delete" && state.selectedDocId && !state.renaming && !state.remoto) {
       e.preventDefault();
       return openDeleteModal();
@@ -1331,6 +1331,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   initDupsUI();
   initTraspasoUI();
   document.getElementById("btnDelete").addEventListener("click", openDeleteModal);
+  document.getElementById("btnDownload").addEventListener("click", iniciarDescarga);
+  document.getElementById("btnBulkDownload").addEventListener("click", iniciarDescarga);
+  document.getElementById("btnCancelDownload").addEventListener("click", closeDownloadModal);
+  document.getElementById("btnCloseDownload").addEventListener("click", closeDownloadModal);
+  document.getElementById("btnDownloadZip").addEventListener("click", () => descargar("zip"));
+  document.getElementById("btnDownloadSeparados").addEventListener("click", () => descargar("separados"));
   document.getElementById("btnCancelDelete").addEventListener("click", closeDeleteModal);
   document.getElementById("btnCloseDelete").addEventListener("click", closeDeleteModal);
   document.getElementById("btnConfirmDelete").addEventListener("click", confirmDelete);
@@ -1488,6 +1494,12 @@ function updateBulkUI() {
   document.getElementById("bulkInfo").style.display = n ? "flex" : "none";
   document.getElementById("bulkInfoText").textContent = `${fmtNum(n)} marcado${n === 1 ? "" : "s"}`;
   document.getElementById("btnTagMenuText").textContent = n ? `Etiquetar marcados` : `Etiquetar resultados`;
+  // Descargar solo actúa sobre los marcados con la casilla, nunca sobre el documento abierto
+  const dl = document.getElementById("btnDownload");
+  dl.disabled = !n;
+  document.getElementById("btnDownloadText").textContent = n > 1 ? `Descargar (${fmtNum(n)})` : "Descargar";
+  dl.title = n ? `Descargar ${n === 1 ? "el documento marcado" : `los ${fmtNum(n)} documentos marcados`}`
+               : "Marca con la casilla los documentos que quieras descargar";
   const all = document.getElementById("chkAll");
   all.checked = n > 0 && state.items.length > 0 && state.items.every((it) => state.checked.has(it.id));
   all.indeterminate = n > 0 && !all.checked;
@@ -2216,6 +2228,150 @@ function applyRenamed(doc) {
     document.getElementById("prevTitle").textContent = doc.nombre;
     pintarDatosDoc(state.selectedDoc);
     if (state.activeTab === "text" || !esPdf(state.selectedDoc)) updatePreviewPane();
+  }
+}
+
+// ============================================================================
+// DESCARGA de los documentos marcados (uno, varios en un ZIP o varios por separado)
+// ============================================================================
+// Con la API de acceso a archivos (Chrome/Edge en el PC) se abre el diálogo de Windows para elegir dónde
+// guardar; sin ella (Firefox, móvil) se usa la descarga normal del navegador.
+
+const PUEDE_ELEGIR_DESTINO = "showSaveFilePicker" in window && "showDirectoryPicker" in window;
+
+function downloadModalOpen() {
+  return document.getElementById("downloadModal").style.display !== "none";
+}
+
+function closeDownloadModal() {
+  document.getElementById("downloadModal").style.display = "none";
+}
+
+/** Documentos marcados, en el orden de los resultados: [{id, nombre}] */
+function docsMarcados() {
+  const orden = state.items.filter((it) => state.checked.has(it.id)).map((it) => ({ id: it.id, nombre: it.nombre }));
+  const vistos = new Set(orden.map((d) => d.id));
+  [...state.checked].forEach((id) => !vistos.has(id) && orden.push({ id, nombre: `documento_${id}` }));
+  return orden;
+}
+
+function urlDescarga(id) {
+  return `/api/doc/${id}/pdf?download=1${fuenteQuery()}`;
+}
+
+function urlZip(docs) {
+  return `/api/export/zip?ids=${docs.map((d) => d.id).join(",")}${fuenteQuery()}`;
+}
+
+function iniciarDescarga() {
+  const docs = docsMarcados();
+  if (!docs.length) return;
+  if (docs.length === 1) return guardarUno(urlDescarga(docs[0].id), docs[0].nombre);
+  closeTagPopover();
+  document.getElementById("downloadN").textContent = `${fmtNum(docs.length)} documentos`;
+  document.getElementById("downloadHelp").textContent = PUEDE_ELEGIR_DESTINO
+    ? "Después podrás elegir la carpeta donde guardarlos."
+    : "Se guardarán en la carpeta de descargas del navegador" +
+      " (con archivos separados puede pedirte permiso para descargar varios archivos).";
+  document.getElementById("downloadModal").style.display = "flex";
+  document.getElementById("btnDownloadZip").focus();
+}
+
+function descargaNativa(url) {
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+async function bajar(url) {
+  const r = await fetch(url);
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error(err.error || `Error ${r.status}`);
+  }
+  return r;
+}
+
+/** Un archivo: diálogo «Guardar como» y se escribe directamente desde la respuesta. */
+async function guardarUno(url, nombre) {
+  if (!PUEDE_ELEGIR_DESTINO) return descargaNativa(url);
+  let handle;
+  try {
+    handle = await window.showSaveFilePicker({ suggestedName: nombre, id: "oraculo-descargas" });
+  } catch (e) {
+    if (e.name !== "AbortError") descargaNativa(url); // otro fallo del diálogo: descarga normal
+    return;
+  }
+  try {
+    const r = await bajar(url);
+    const w = await handle.createWritable();
+    await r.body.pipeTo(w);
+    showToast(`Guardado: ${handle.name}`);
+  } catch (e) {
+    showToast(`No se ha podido descargar: ${e.message}`);
+  }
+}
+
+async function descargar(modo) {
+  closeDownloadModal();
+  const docs = docsMarcados();
+  if (!docs.length) return;
+  if (modo === "zip") {
+    const ts = new Date();
+    const p = (n) => String(n).padStart(2, "0");
+    const nombre = `Oraculo_${state.fuente || "docs"}_${ts.getFullYear()}${p(ts.getMonth() + 1)}${p(ts.getDate())}_${p(ts.getHours())}${p(ts.getMinutes())}.zip`;
+    if (PUEDE_ELEGIR_DESTINO) showToast(`Preparando el ZIP con ${fmtNum(docs.length)} documentos…`);
+    return guardarUno(urlZip(docs), nombre);
+  }
+  if (!PUEDE_ELEGIR_DESTINO) {
+    // Sin elegir carpeta: una descarga tras otra (un respiro entre ellas para que el navegador no las descarte)
+    for (const d of docs) {
+      descargaNativa(urlDescarga(d.id));
+      await new Promise((ok) => setTimeout(ok, 400));
+    }
+    return;
+  }
+  let dir;
+  try {
+    dir = await window.showDirectoryPicker({ id: "oraculo-descargas", mode: "readwrite" });
+  } catch (e) {
+    if (e.name !== "AbortError") showToast(`No se ha podido abrir la carpeta: ${e.message}`);
+    return;
+  }
+  let ok = 0;
+  const fallos = [];
+  for (const d of docs) {
+    try {
+      const nombre = await nombreLibre(dir, d.nombre);
+      const r = await bajar(urlDescarga(d.id));
+      const w = await (await dir.getFileHandle(nombre, { create: true })).createWritable();
+      await r.body.pipeTo(w);
+      ok++;
+    } catch (e) {
+      fallos.push(d.nombre);
+    }
+  }
+  showToast(fallos.length
+    ? `Guardados ${fmtNum(ok)} de ${fmtNum(docs.length)} en «${dir.name}». No se pudieron descargar: ${fallos.join(", ")}`
+    : `Guardados ${fmtNum(ok)} documentos en «${dir.name}».`, fallos.length ? 8000 : 3800);
+}
+
+/** Nombre que no pise un archivo que ya está en la carpeta: «a.pdf», «a (2).pdf»… */
+async function nombreLibre(dir, nombre) {
+  const punto = nombre.lastIndexOf(".");
+  const base = punto > 0 ? nombre.slice(0, punto) : nombre;
+  const ext = punto > 0 ? nombre.slice(punto) : "";
+  for (let i = 1; ; i++) {
+    const cand = i === 1 ? nombre : `${base} (${i})${ext}`;
+    try {
+      await dir.getFileHandle(cand);
+    } catch (e) {
+      if (e.name === "NotFoundError") return cand;
+      throw e;
+    }
   }
 }
 

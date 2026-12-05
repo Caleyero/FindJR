@@ -17,15 +17,18 @@ import json
 import mimetypes
 import os
 import re
+import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import traceback
 import unicodedata
 import urllib.parse
 import webbrowser
+import zipfile
 from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, List, Optional, Tuple
@@ -569,6 +572,46 @@ def pdf_bundle(params: Dict[str, str], max_docs: int = 300) -> bytes:
         out.close()
 
 
+MAX_ZIP_DOCS = 500
+
+
+def nombres_unicos(nombres: List[str]) -> List[str]:
+    """Nombres sin repetir (sin distinguir mayúsculas): «a.pdf», «a (2).pdf»…"""
+    vistos, out = set(), []
+    for n in nombres:
+        base, ext = os.path.splitext(n)
+        cand, i = n, 2
+        while cand.lower() in vistos:
+            cand, i = f"{base} ({i}){ext}", i + 1
+        vistos.add(cand.lower())
+        out.append(cand)
+    return out
+
+
+def zip_docs(ids: List[int]) -> Tuple[Any, int]:
+    """ZIP con los archivos de los documentos indicados (en un temporal: pueden ser cientos de MB)."""
+    ids = ids[:MAX_ZIP_DOCS]
+    conn = get_conn()
+    try:
+        filas = {r["id"]: r for r in conn.execute(
+            f"""SELECT d.id, d.nombre, a.ruta FROM documentos d JOIN archivos a ON a.id = d.archivo_id
+                WHERE d.id IN ({','.join('?' * len(ids)) or 'NULL'})""", ids)}
+    finally:
+        conn.close()
+    filas = [filas[i] for i in ids if i in filas and os.path.exists(filas[i]["ruta"])]
+    tmp = tempfile.TemporaryFile()
+    # Nivel 1: PDF, Word y Excel ya van comprimidos por dentro; no compensa gastar CPU (y GIL) en apretar más
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as z:
+        for r, nombre in zip(filas, nombres_unicos([r["nombre"] for r in filas])):
+            try:
+                z.write(r["ruta"], nombre)
+            except OSError:
+                continue
+    size = tmp.tell()
+    tmp.seek(0)
+    return tmp, size
+
+
 def etiquetas_listar() -> Dict[str, Any]:
     conn = get_conn()
     try:
@@ -814,6 +857,22 @@ class Handler(BaseHTTPRequestHandler):
             if route == "/api/export/pdf_bundle":
                 ts = datetime.datetime.now().strftime("%Y%m%d_%H%M")
                 return self.send_bytes(pdf_bundle(params), "application/pdf", f"Oraculo_{config.fuente_activa_id()}_{ts}.pdf", inline=False)
+
+            if route == "/api/export/zip":
+                ids = [int(x) for x in params.get("ids", "").split(",") if x.strip().isdigit()]
+                if not ids:
+                    return self.send_json({"error": "No hay documentos marcados"}, status=400)
+                ts = datetime.datetime.now().strftime("%Y%m%d_%H%M")
+                tmp, size = zip_docs(ids)
+                with tmp:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/zip")
+                    self.send_header("Content-Length", str(size))
+                    self.send_header("Content-Disposition",
+                                     content_disposition(f"Oraculo_{config.fuente_activa_id()}_{ts}.zip", False))
+                    self.end_headers()
+                    shutil.copyfileobj(tmp, self.wfile, 1024 * 1024)
+                return
 
             if route == "/sw.js":
                 # El Oráculo antiguo (Docker) dejó instalado un service worker en oraculo.noobe.org que sigue
