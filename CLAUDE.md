@@ -58,7 +58,7 @@ tareas programadas, relé, cabecera `X-FinderJR-Fuente`, registros `[FinderJR]`)
 app_finder.py          Servidor HTTP + API REST + motor de búsqueda (parse_search/run_query)
 finder/config.py       finder_config.json (por puesto, en .gitignore), fuentes y conversión de rutas Windows <-> WSL
 finder/db.py           Esquema SQLite (data/finder_index_<fuente>.db), FTS5, migraciones por PRAGMA user_version
-finder/extraccion.py   Texto: PDF con PyMuPDF (máx. max_pages_text páginas); docx/xlsx con la stdlib. Máx. 400.000 caracteres
+finder/extraccion.py   Texto: PDF con PyMuPDF (máx. max_pages_text páginas); docx/xlsx con la stdlib. Máx. 1.000.000 caracteres
 finder/indexador.py    Sincronización incremental en paralelo + bucle en segundo plano
 finder/etiquetas.py    Etiquetas manuales (etiquetas_<fuente>.db, adjunta como «et» en cada conexión)
 finder/autoetiquetas.py Regla de facturas por el nombre del archivo (EMP_PROVEEDOR - NÚMERO)
@@ -410,6 +410,20 @@ POST `/api/heartbeat`, `/api/sync`, `/api/open_location` (abre el Explorador en 
   hilos): `parse_search`, variantes numéricas y BM25 están **copiados**. Si se cambia la búsqueda en `app_finder.py`,
   replicarlo en el script.
 - Prueba rápida en consola: `python tools\mcp_finderjr.py --probar palabra`. Tras cambiarlo, reiniciar Claude Desktop.
+- **Transporte HTTP para la red local** (diciembre 2026, a petición del usuario): `--http [--port 8780] [--host 0.0.0.0]`
+  (o `FINDERJR_MCP_PORT`/`FINDERJR_MCP_HOST`) sirve el mismo `atender()` en `POST /mcp` («streamable HTTP», solo
+  stdlib: `ThreadingHTTPServer`). Responde siempre `application/json` (sin SSE: `GET /mcp` → 405), notificaciones
+  → 202, sin sesiones. Rechaza con 403 un `Origin` que no sea localhost o IP privada (DNS rebinding). **Sin
+  autenticación**: la protección es la regla del firewall. Sin `--http` sigue en stdio para Claude Desktop.
+  Cada llamada abre y cierra su conexión SQLite (`mode=ro` + `PRAGMA query_only`), así que es seguro con hilos.
+  **Puerto 8780** (diciembre 2026): el 8765 es el de cBank (`app_cbank.py`, en marcha permanente en 127.0.0.1) y con
+  él el MCP no arrancaba; 8768 y 8770 los ocupan puentes `socat` de Docker en WSL (172.18.0.1 → 8767 FinderJR y
+  8769 cBank), que con `networkingMode=mirrored` también bloquean el puerto en Windows (WinError 10013).
+- `iniciar_mcp_http.bat [puerto]`: lo lanza en primer plano y añade el registro a `data\mcp_http.log`.
+  Arranque con Windows: tarea programada «FinderJR MCP HTTP» (al iniciar el sistema, ejecutar aunque el usuario no
+  haya iniciado sesión, sin límite de duración, reiniciar si falla).
+- `firewall_mcp_http.ps1 [-Puerto N] [-Quitar]`: regla entrante TCP del puerto solo desde `LocalSubnet`, perfiles
+  Dominio y Privado (grupo «FinderJR»); avisa si la red es Pública o si hay reglas que bloquean python.exe.
 
 ### Ciclo de vida del proceso
 - Por defecto (`iniciar_finderjr.bat` con doble clic) abre el navegador y **se apaga solo** al cerrar la

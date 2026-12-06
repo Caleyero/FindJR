@@ -7,18 +7,28 @@ Sin dependencias (solo la librería estándar) y sin importar app_finder.py (que
 arranca hilos): la lógica de búsqueda está copiada de app_finder.parse_search/run_query.
 Si se cambia allí, revisar aquí también.
 
-Protocolo: MCP por stdio (JSON-RPC 2.0, un mensaje JSON por línea).
-Configuración en Claude Desktop (claude_desktop_config.json):
+Transportes (la lógica de búsqueda es la misma en los dos):
+  - stdio (por defecto): JSON-RPC 2.0, un mensaje JSON por línea. Lo usa Claude Desktop de este equipo.
+    Configuración en claude_desktop_config.json:
     "mcpServers": {"finderjr": {"command": "python", "args": ["C:\\\\...\\\\FinderJR\\\\tools\\\\mcp_finderjr.py"]}}
+  - HTTP «streamable» (--http): endpoint /mcp para otros equipos de la red local.
+    python mcp_finderjr.py --http [--port 8780] [--host 0.0.0.0]
+    (también FINDERJR_MCP_PORT / FINDERJR_MCP_HOST). Responde a cada POST con application/json;
+    no abre flujos SSE (GET /mcp devuelve 405, como permite la especificación). Sin autenticación:
+    protegerlo con el Firewall de Windows limitado a la subred local.
 """
 import datetime
+import ipaddress
 import json
 import os
 import re
 import sqlite3
 import sys
+import threading
 import unicodedata
+import urllib.parse
 import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, List, Optional, Tuple
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -74,6 +84,7 @@ def conectar(fid: str) -> sqlite3.Connection:
     conn = sqlite3.connect(_uri(ruta), uri=True, timeout=10)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA busy_timeout = 10000")
+    conn.execute("PRAGMA query_only = ON")  # refuerzo: además de mode=ro, ninguna escritura posible
     et = os.path.join(ETIQUETAS_DIR, f"etiquetas_{fid}.db")
     if os.path.exists(et):
         conn.execute("ATTACH DATABASE ? AS et", (_uri(et),))
@@ -493,7 +504,7 @@ def atender(msg: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     return {"jsonrpc": "2.0", "id": mid, "result": res}
 
 
-def main() -> None:
+def main_stdio() -> None:
     entrada = sys.stdin.buffer
     salida = sys.stdout.buffer
     for linea in entrada:
@@ -512,6 +523,168 @@ def main() -> None:
         if resp is not None:
             salida.write(json.dumps(resp, ensure_ascii=False).encode("utf-8") + b"\n")
             salida.flush()
+
+
+
+# ==============================================================================
+# TRANSPORTE HTTP («streamable HTTP», endpoint /mcp) PARA LA RED LOCAL
+# ==============================================================================
+
+PUERTO_DEFECTO = 8780
+RUTA_MCP = "/mcp"
+MAX_CUERPO = 4 * 1024 * 1024
+_log_lock = threading.Lock()
+
+
+def _log(texto: str) -> None:
+    """Registro por stderr (con pythonw no hay stderr: se omite sin fallar)."""
+    if sys.stderr is None:
+        return
+    with _log_lock:
+        try:
+            sys.stderr.write(datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S ") + texto + "\n")
+            sys.stderr.flush()
+        except (OSError, ValueError):
+            pass
+
+
+def _origen_permitido(origin: Optional[str]) -> bool:
+    """Defensa contra «DNS rebinding» (lo exige la especificación MCP): si una página web llama al servidor
+    desde un navegador, su Origin debe ser este equipo o una IP privada de la red local."""
+    if not origin or origin == "null":
+        return True  # clientes MCP de escritorio y curl no envían Origin
+    host = (urllib.parse.urlsplit(origin).hostname or "").lower()
+    if host in ("localhost",) or host.endswith(".localhost"):
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return ip.is_loopback or ip.is_private or ip.is_link_local
+
+
+class ManejadorMCP(BaseHTTPRequestHandler):
+    server_version = "FinderJR-MCP/" + SERVIDOR["version"]
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, formato: str, *args: Any) -> None:  # sustituye al log de http.server
+        _log(f"{self.client_address[0]} " + (formato % args))
+
+    def _enviar(self, codigo: int, cuerpo: Optional[Any] = None, cabeceras: Optional[Dict[str, str]] = None) -> None:
+        datos = b"" if cuerpo is None else json.dumps(cuerpo, ensure_ascii=False).encode("utf-8")
+        self.send_response(codigo)
+        if cuerpo is not None:
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(datos)))
+        self.send_header("Cache-Control", "no-store")
+        for k, v in (cabeceras or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        if datos:
+            self.wfile.write(datos)
+
+    def _error(self, codigo: int, rpc: int, mensaje: str, mid: Any = None) -> None:
+        self._enviar(codigo, {"jsonrpc": "2.0", "id": mid, "error": {"code": rpc, "message": mensaje}})
+
+    def _ruta_ok(self) -> bool:
+        if urllib.parse.urlsplit(self.path).path.rstrip("/") != RUTA_MCP:
+            self._error(404, -32601, f"Ruta no encontrada: use {RUTA_MCP}")
+            return False
+        if not _origen_permitido(self.headers.get("Origin")):
+            self._error(403, -32600, "Origin no permitido")
+            return False
+        return True
+
+    def do_POST(self) -> None:
+        if not self._ruta_ok():
+            return
+        try:
+            largo = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            largo = -1
+        if largo <= 0 or largo > MAX_CUERPO:
+            self._error(400, -32600, "Cuerpo vacío, sin Content-Length o demasiado grande")
+            return
+        bruto = self.rfile.read(largo)
+        try:
+            msg = json.loads(bruto.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            self._error(400, -32700, "JSON no válido")
+            return
+        lote = msg if isinstance(msg, list) else [msg]
+        respuestas = []
+        for m in lote:
+            if not isinstance(m, dict):
+                respuestas.append({"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Petición no válida"}})
+                continue
+            try:
+                r = atender(m)
+            except Exception as e:  # nunca tumbar el servidor por una petición
+                r = {"jsonrpc": "2.0", "id": m.get("id"), "error": {"code": -32603, "message": str(e)}}
+            if r is not None:
+                respuestas.append(r)
+        if not respuestas:  # solo notificaciones o respuestas del cliente
+            self._enviar(202)
+        else:
+            self._enviar(200, respuestas if isinstance(msg, list) else respuestas[0])
+
+    def do_GET(self) -> None:
+        if not self._ruta_ok():
+            return
+        self._enviar(405, {"error": "Este servidor no ofrece flujo SSE; use POST " + RUTA_MCP}, {"Allow": "POST"})
+
+    def do_DELETE(self) -> None:
+        if not self._ruta_ok():
+            return
+        self._enviar(405, {"error": "Sin sesiones que cerrar"}, {"Allow": "POST"})
+
+
+class ServidorMCP(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request: Any, client_address: Any) -> None:
+        e = sys.exc_info()[1]
+        if isinstance(e, (ConnectionResetError, BrokenPipeError, ConnectionAbortedError, TimeoutError)):
+            return  # el cliente cerró la conexión: no es un error del servidor
+        _log(f"{client_address[0]} error atendiendo la petición: {e!r}")
+
+
+def _valor_arg(nombre: str) -> Optional[str]:
+    if nombre in sys.argv:
+        i = sys.argv.index(nombre)
+        if i + 1 < len(sys.argv):
+            return sys.argv[i + 1]
+    for a in sys.argv:
+        if a.startswith(nombre + "="):
+            return a.split("=", 1)[1]
+    return None
+
+
+def main_http() -> None:
+    host = _valor_arg("--host") or os.environ.get("FINDERJR_MCP_HOST") or "0.0.0.0"
+    puerto_txt = _valor_arg("--port") or os.environ.get("FINDERJR_MCP_PORT") or str(PUERTO_DEFECTO)
+    try:
+        puerto = int(puerto_txt)
+    except ValueError:
+        sys.exit(f"Puerto no válido: {puerto_txt}")
+    try:
+        servidor = ServidorMCP((host, puerto), ManejadorMCP)
+    except OSError as e:
+        sys.exit(f"No se pudo abrir {host}:{puerto} ({e}). ¿Ya hay otra instancia en marcha?")
+    _log(f"FinderJR MCP (HTTP) escuchando en http://{host}:{puerto}{RUTA_MCP} (solo lectura)")
+    try:
+        servidor.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        servidor.server_close()
+
+
+def main() -> None:
+    if "--http" in sys.argv:
+        main_http()
+    else:
+        main_stdio()
 
 
 if __name__ == "__main__":
