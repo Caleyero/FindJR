@@ -311,14 +311,45 @@ async function runSearch(resetOffset = true, opts = {}) {
   }
 }
 
+// «documentos contienen arrendamiento y local»: la cabecera repite lo buscado tal cual
+function textoRecuento() {
+  const pal = (k) => (state[k] || "").trim().split(/\s+/).filter(Boolean).map((w) => `<b>${escapeHtml(w)}</b>`);
+  const lista = (arr, conj) => (arr.length > 1 ? `${arr.slice(0, -1).join(", ")} ${conj} ${arr[arr.length - 1]}` : arr[0]);
+  const partes = [];
+  const todas = pal("todas");
+  const alguna = pal("alguna");
+  if (todas.length) partes.push(lista(todas, "y"));
+  if (alguna.length) partes.push(alguna.length > 1 ? `alguna de ${lista(alguna, "o")}` : alguna[0]);
+  if ((state.frase || "").trim()) partes.push(`<b>${escapeHtml(state.frase.trim())}</b>`);
+  const uno = state.total_count === 1;
+  if (!partes.length) return uno ? "documento" : "documentos";
+  return `${uno ? "documento contiene" : "documentos contienen"} ${partes.join(" y ")}`;
+}
+
 function updateCounters() {
   document.getElementById("kpiTotalDocs").textContent = fmtNum(state.total_count);
+  const kl = document.querySelector(".kpi-label");
+  kl.innerHTML = textoRecuento();
+  kl.title = kl.textContent;
   document.getElementById("mobileNavCount").textContent = fmtNum(state.total_count);
   const fromIdx = state.total_count === 0 ? 0 : state.offset + 1;
   const toIdx = Math.min(state.offset + state.items.length, state.total_count);
   document.getElementById("paginationInfo").textContent = `Mostrando ${fmtNum(fromIdx)}-${fmtNum(toIdx)} de ${fmtNum(state.total_count)} documentos`;
   document.getElementById("btnPrevPage").disabled = state.offset <= 0;
   document.getElementById("btnNextPage").disabled = state.offset + state.limit >= state.total_count;
+}
+
+// Línea de concordancia: el primer acierto en un eje fijo de la columna, con su contexto a cada lado,
+// y al final la página (u hoja) donde está. Sin acierto en el texto, el fragmento va tal cual.
+function kwicHtml(it, terms) {
+  const h = highlightText(it.snippet, terms);
+  const i = h.indexOf('<mark class="hl">');
+  if (i < 0) return `<div class="snippet-match">${h}</div>`;
+  const hoja = /\.xls[xm]?$/i.test(it.nombre || "");
+  const loc = it.pag_acierto && it.num_paginas > 1
+    ? `<span class="kwic-loc" title="El primer acierto está en ${hoja ? "la hoja" : "la página"} ${it.pag_acierto} de ${it.num_paginas}">${hoja ? "h." : "p."}\u00a0${it.pag_acierto}</span>`
+    : "";
+  return `<div class="snippet-match kwic"><span class="kwic-l"><span>${h.slice(0, i)}</span></span><span class="kwic-r">${h.slice(i)}</span>${loc}</div>`;
 }
 
 function renderGridRows() {
@@ -348,7 +379,7 @@ function renderGridRows() {
       const copias = it.copias
         ? `<span class="copias-badge" title="Hay ${it.copias} ${it.copias === 1 ? "copia idéntica" : "copias idénticas"} en otras rutas (no se muestran aparte). Clic para revisarlas">+${it.copias}</span>`
         : "";
-      const snippet = it.snippet ? `<div class="snippet-match">${highlightText(it.snippet, terms)}</div>` : "";
+      const snippet = it.snippet ? kwicHtml(it, terms) : "";
       const dir = it.ruta_rel.replace(/[\\/][^\\/]*$/, "");
       const chk = state.checked.has(it.id);
       // Si lo buscado está en la ruta de una copia idéntica (no en la del propio documento), se enseña
@@ -366,8 +397,10 @@ function renderGridRows() {
             <span class="date-sub">${pags}</span>${tipoBadge(it)}${ocr}${copias}
           </td>
           <td>
-            <div class="doc-name" title="${state.remoto ? "" : "Doble clic para cambiar el nombre"}">${highlightText(it.nombre, terms)}</div>
-            <div class="folder-path-movil">${highlightText(dir === it.ruta_rel ? "(raíz)" : dir, terms)}</div>
+            <div class="doc-line">
+              <div class="doc-name" title="${escapeHtml(it.nombre)}${state.remoto ? "" : "\nDoble clic para cambiar el nombre"}">${highlightText(it.nombre, terms)}</div>
+              <div class="folder-path-movil">${highlightText(dir === it.ruta_rel ? "(raíz)" : dir, terms)}</div>
+            </div>
             ${tagPillsHtml(it.etiquetas)}
             ${expPillsHtml(it.expedientes)}
             ${copiaMatch}
@@ -499,7 +532,7 @@ function updatePreviewPane() {
 // Con un documento abierto no se muestran la carpeta ni la línea de datos (fecha, páginas, ruta), para dejar
 // más alto a la página: van en la descripción emergente del nombre y en la pestaña «Texto»
 function pintarDatosDoc(doc) {
-  document.getElementById("prevCategoria").style.display = document.getElementById("prevSubtitle").style.display = "none";
+  document.getElementById("prevSubtitle").style.display = "none";
   const datos = [`Modificado ${formatDateFromEpoch(doc.mtime)}`, fmtPaginas(doc, false), doc.ruta_rel].join("  ·  ");
   document.getElementById("prevTitle").title = state.remoto ? datos : `${datos}\nDoble clic para cambiar el nombre`;
 }
@@ -1230,7 +1263,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.addEventListener("mousemove", (e) => {
     if (!activeResizer) return;
     const rect = ws.getBoundingClientRect();
-    const pad = 10;
+    const pad = parseFloat(getComputedStyle(ws).paddingLeft) || 0;
     if (activeResizer === "left") {
       applyPanelLayout({ filters_px: e.clientX - rect.left - pad }, false);
     } else {
@@ -1403,7 +1436,7 @@ function sortedTagIds(ids) {
 function tagPill(t, extra = "", auto = false) {
   const cls = auto ? "tag-pill auto" : "tag-pill";
   const title = auto ? ` title="Puesta automáticamente por el nombre del archivo (Preferencias). Si la quitas, no se vuelve a poner."` : "";
-  return `<span class="${cls}" style="--tag:${t.color}" data-tag-id="${t.id}"${title}>${escapeHtml(t.nombre)}${extra}</span>`;
+  return `<span class="${cls}" style="--tag:${t.color}" data-tag-id="${t.id}"${title}>${auto ? '<svg class="icon icon-auto" aria-hidden="true"><use href="#ico-settings"></use></svg>' : ""}${escapeHtml(t.nombre)}${extra}</span>`;
 }
 
 function tagPillsHtml(ids) {
@@ -1416,14 +1449,16 @@ function tagPillsHtml(ids) {
 function renderTagFilters() {
   const c = document.getElementById("tagFilterList");
   if (!c) return;
+  pintarResumenFiltros();
+  const maxEt = Math.max(1, state.sinEtiquetar || 0, ...state.etiquetas.map((t) => t.total || 0));
   const chips = state.etiquetas.map((t) => {
     const cls = state.filtroEt.has(t.id) ? "on" : state.filtroEtx.has(t.id) ? "off" : "";
     const ayuda = cls === "on" ? "Mostrando solo los que la llevan" : cls === "off" ? "Ocultando los que la llevan" : "Clic: ver solo estos · Ctrl+clic: ocultarlos";
     const tecla = t.tecla ? ` · Tecla ${t.tecla}: poner/quitar` : "";
-    return `<button type="button" class="tag-chip ${cls}" style="--tag:${t.color}" data-id="${t.id}" title="${ayuda}${tecla}">
+    return `<button type="button" class="tag-chip ${cls}" style="--tag:${t.color};--r:${(t.total || 0) / maxEt}" data-id="${t.id}" title="${ayuda}${tecla}">
               <span class="dot ${t.tecla ? "dot-key" : ""}">${t.tecla || ""}</span>${escapeHtml(t.nombre)}<span class="count">${fmtNum(t.total)}</span></button>`;
   });
-  chips.push(`<button type="button" class="tag-chip tag-chip-none ${state.sinEt ? "on" : ""}" data-id="none" title="Documentos sin ninguna etiqueta (útil para ir clasificando)">
+  chips.push(`<button type="button" class="tag-chip tag-chip-none ${state.sinEt ? "on" : ""}" style="--r:${(state.sinEtiquetar || 0) / maxEt}" data-id="none" title="Documentos sin ninguna etiqueta (útil para ir clasificando)">
                 Sin etiquetar<span class="count">${fmtNum(state.sinEtiquetar)}</span></button>`);
   c.innerHTML = state.etiquetas.length
     ? chips.join("")
@@ -1836,25 +1871,27 @@ function expPillsHtml(ids) {
 
 function filtrarPorExpediente(id) {
   state.filtroExp = state.filtroExp === id ? null : id;
+  cerrarFiltrosCompactos();
   renderExpList();
   runSearch(true);
   if (state.filtroExp && esMovil()) setVista("resultados");
 }
 
 function renderExpList() {
+  pintarResumenFiltros();
   const act = document.getElementById("expActivo");
   const x = state.filtroExp && state.expMap[state.filtroExp];
   if (x) {
     act.style.display = "";
     act.style.setProperty("--tag", x.color);
+    // Ficha en una línea (nombre, recuento, editar, quitar) y las notas debajo, como mucho tres líneas
     act.innerHTML = `
-      <div class="exp-activo-head"><svg class="icon"><use href="#ico-briefcase"></use></svg><b>${escapeHtml(x.nombre)}</b>
-        <span class="count">${fmtNum(x.total)} doc.</span></div>
-      ${x.notas ? `<div class="exp-notas">${escapeHtml(x.notas)}</div>` : ""}
-      <div class="exp-activo-acc">
-        ${state.remoto ? "" : `<button type="button" class="btn btn-xs" id="btnEditExp"><svg class="icon"><use href="#ico-pencil"></use></svg> Editar</button>`}
-        <button type="button" class="btn btn-xs" id="btnQuitarExp" title="Ver todos los documentos otra vez">Quitar filtro</button>
-      </div>`;
+      <div class="exp-activo-head"><b title="${escapeHtml(x.nombre)}">${escapeHtml(x.nombre)}</b>
+        <span class="count">${fmtNum(x.total)} doc.</span>
+        ${state.remoto ? "" : `<button type="button" class="btn btn-xs btn-icono" id="btnEditExp" title="Editar el expediente" aria-label="Editar el expediente"><svg class="icon"><use href="#ico-pencil"></use></svg></button>`}
+        <button type="button" class="btn btn-xs btn-icono" id="btnQuitarExp" title="Quitar el filtro: ver todos los documentos otra vez" aria-label="Quitar el filtro"><svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      ${x.notas ? `<div class="exp-notas">${escapeHtml(x.notas)}</div>` : ""}`;
     const ed = document.getElementById("btnEditExp");
     if (ed) ed.addEventListener("click", () => openExpModal(x));
     document.getElementById("btnQuitarExp").addEventListener("click", () => filtrarPorExpediente(x.id));
@@ -2109,7 +2146,70 @@ async function borrarExp() {
   await runSearch(false, { keepPreview: true, keepChecks: true });
 }
 
+// ---- Desplegables «Etiquetas» y «Expediente» del panel de búsqueda ----
+
+function cerrarFiltrosCompactos(salvo) {
+  document.querySelectorAll(".fc-btn").forEach((b) => {
+    if (b === salvo) return;
+    b.setAttribute("aria-expanded", "false");
+    document.getElementById(b.getAttribute("aria-controls")).hidden = true;
+  });
+}
+
+function initFiltrosCompactos() {
+  document.querySelectorAll(".fc-btn").forEach((b) =>
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const abrir = b.getAttribute("aria-expanded") !== "true";
+      cerrarFiltrosCompactos(b);
+      b.setAttribute("aria-expanded", String(abrir));
+      const panel = document.getElementById(b.getAttribute("aria-controls"));
+      // Anclada a la ventana (position: fixed) bajo la fila de los dos botones: el panel de búsqueda no la recorta
+      // ni le sale barra de desplazamiento, y la lista nunca pasa del borde inferior
+      if (abrir) {
+        const fila = b.closest(".filtros-compactos").getBoundingClientRect();
+        const top = fila.bottom + 4;
+        Object.assign(panel.style, { left: `${fila.left}px`, width: `${fila.width}px`, top: `${top}px`, maxHeight: `${Math.max(160, window.innerHeight - top - 12)}px` });
+      }
+      panel.hidden = !abrir;
+      if (abrir && b.id === "btnFcExp") document.getElementById("expBuscar").focus();
+    })
+  );
+  document.addEventListener("mousedown", (e) => {
+    if (!e.target.closest(".fc")) cerrarFiltrosCompactos();
+  });
+  window.addEventListener("resize", () => cerrarFiltrosCompactos());
+  document.addEventListener("scroll", (e) => !(e.target.closest && e.target.closest(".fc-panel")) && cerrarFiltrosCompactos(), true);
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const abierto = document.querySelector('.fc-btn[aria-expanded="true"]');
+    if (!abierto) return;
+    cerrarFiltrosCompactos();
+    abierto.focus();
+    e.stopPropagation();
+  }, true);
+  ["btnManageTags", "btnNuevoExp"].forEach((id) => document.getElementById(id).addEventListener("click", () => cerrarFiltrosCompactos()));
+}
+
+// El botón dice qué se está filtrando: «Factura · sin TEX», «Sin etiquetar», «Todas»
+function pintarResumenFiltros() {
+  const nom = (id) => (state.etMap[id] ? state.etMap[id].nombre : "");
+  const partes = [...state.filtroEt].map(nom).filter(Boolean);
+  [...state.filtroEtx].map(nom).filter(Boolean).forEach((n) => partes.push(`sin ${n}`));
+  if (state.sinEt) partes.push("Sin etiquetar");
+  const et = document.getElementById("fcEtValor");
+  et.textContent = partes.length ? partes.join(" · ") : "Todas";
+  et.classList.toggle("vacio", !partes.length);
+  document.getElementById("btnFcEt").classList.toggle("activo", partes.length > 0);
+  const x = state.filtroExp && state.expMap[state.filtroExp];
+  const ex = document.getElementById("fcExpValor");
+  ex.textContent = x ? x.nombre : "Ninguno";
+  ex.classList.toggle("vacio", !x);
+  document.getElementById("btnFcExp").classList.toggle("activo", !!x);
+}
+
 function initExpUI() {
+  initFiltrosCompactos();
   document.getElementById("btnNuevoExp").addEventListener("click", () => openExpModal());
   document.getElementById("expBuscar").addEventListener("input", renderExpList);
   document.getElementById("btnExpMenu").addEventListener("click", (e) => {
@@ -2543,8 +2643,7 @@ function resetPreview() {
   document.getElementById("pdfIframe").src = "about:blank";
   document.getElementById("highlightImg").removeAttribute("src");
   document.getElementById("previewPlaceholder").style.display = "";
-  document.getElementById("prevCategoria").textContent = "Selecciona un documento";
-  document.getElementById("prevCategoria").style.display = document.getElementById("prevSubtitle").style.display = "";
+  document.getElementById("prevSubtitle").style.display = "";
   document.getElementById("prevTitle").textContent = "Haz clic en cualquier fila del listado para previsualizar el documento";
   document.getElementById("prevTitle").title = "";
   document.getElementById("prevSubtitle").textContent = "Puedes usar las teclas ↑ y ↓ del teclado para recorrer los resultados rápidamente.";
@@ -2870,7 +2969,7 @@ function renderCalendar() {
     const nivel = n ? Math.min(4, 1 + Math.floor((3 * n) / max)) : 0;
     const cls = ["cal-dia", n ? `n${nivel}` : "vacio", state.fecha === f ? "sel" : "", esHoy(d) ? "hoy" : ""].join(" ");
     const tit = n ? `${textoFecha(f)}: ${fmtNum(n)} ${n === 1 ? "documento" : "documentos"}` : `${textoFecha(f)}: sin documentos`;
-    html += `<button type="button" class="${cls}" data-fecha="${f}" title="${tit}" ${n || state.fecha === f ? "" : "disabled"}>${d}</button>`;
+    html += `<button type="button" class="${cls}" style="--r:${n / max}" data-fecha="${f}" title="${tit}" ${n || state.fecha === f ? "" : "disabled"}>${d}</button>`;
   }
   document.getElementById("calGrid").innerHTML = html;
 
@@ -3548,8 +3647,8 @@ function cerrarEditor(aceptar) {
   pintarBarraAnot();
 }
 
-// Alto del cuadro de texto según su contenido (en puntos), con un poco de margen: el PDF usa la Helvetica
-// del propio visor y, si el texto no cabe, lo recorta
+// Alto del cuadro de texto según su contenido (en puntos), con un poco de margen: el PDF se dibuja con la
+// misma Archivo y las mismas medidas, y lo que no cabe en la caja se recorta
 function ajustarAlto(it) {
   const m = document.createElement("div");
   m.className = "anot-text";

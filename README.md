@@ -2,7 +2,8 @@
 
 Aplicación web local (`http://localhost:8766`) que indexa en segundo plano la carpeta **Biblioteca**
 y permite buscar en el **texto**, el **nombre de archivo** y la **carpeta** de cada documento.
-Interfaz replicada de cBank (Búsqueda | Resultados | Previsualización con resaltado).
+Tres paneles (Búsqueda | Resultados | Documento con resaltado); cada resultado se lee como una línea de
+concordancia, con la palabra encontrada siempre en el mismo eje.
 
 Búsqueda bruta, sin clasificaciones ni interpretación del contenido: lo que aparece en los
 resultados contiene literalmente lo buscado.
@@ -152,7 +153,7 @@ finder/ocr.py          OCR de los escaneados (OCR de Windows) con caché por hue
 finder/anotaciones.py  Anotaciones de texto y formas escritas en el propio PDF
 finder/extraccion.py   Extracción de texto: PDF con PyMuPDF; docx/xlsx leyendo su XML (biblioteca estándar)
 finder/indexador.py    Sincronización incremental en paralelo + proceso en segundo plano
-static/                Interfaz (estilo de cBank)
+static/                Interfaz (sistema visual en DESIGN.md; tipografías en static/fonts)
 tools/probar_api.py    Prueba de humo
 ```
 

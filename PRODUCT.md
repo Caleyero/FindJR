@@ -34,7 +34,7 @@ Sirve cuando el documento buscado aparece en segundos, con lo buscado resaltado 
 - Se abre con un favorito a `http://localhost:8766/` y funciona en segundo plano siempre (arranque al iniciar sesión, o tarea programada sin sesión).
 - Navegador de escritorio: Chrome/Edge (la API de acceso a archivos se usa para descargar). En el móvil, Android: un panel cada vez (Búsqueda, Resultados, Documento) y sin visor PDF incrustado.
 - **Fuentes** aisladas (Personal, Profesional…), cada una con su carpeta, su índice y sus etiquetas. El color de la barra superior indica en qué fuente se está trabajando. Se cambia con Alt+1, Alt+2…
-- Ecosistema: cBank (la referencia de interfaz), SyncBiblioteca (copia nocturna de oficina a casa), Webserver (túnel de Cloudflare, Nginx Proxy Manager y relé) y un servidor MCP de solo lectura para Claude Desktop.
+- Ecosistema: cBank (aplicación hermana con la misma arquitectura), SyncBiblioteca (copia nocturna de oficina a casa), Webserver (túnel de Cloudflare, Nginx Proxy Manager y relé) y un servidor MCP de solo lectura para Claude Desktop.
 - Formatos españoles en todas partes: importes `1.224,50` y fechas `dd/mm/aaaa`.
 
 ## Capabilities and Constraints
@@ -49,7 +49,8 @@ Sirve cuando el documento buscado aparece en segundos, con lo buscado resaltado 
 
 ## Brand Commitments
 
-- **Coherencia con cBank** (`Aplicaciones\cBank`), confirmada por el usuario: tres paneles redimensionables (Búsqueda | Resultados | Previsualización con resaltado) y los mismos estilos. Ante cualquier duda de interfaz, se consulta cBank y se mantiene la coherencia con ella.
+- **Identidad visual propia** (diciembre 2026, decisión del usuario): Oráculo deja de copiar el aspecto de cBank y se rediseña con un sistema visual nuevo. Se conserva lo estructural: tres paneles redimensionables lado a lado (Búsqueda | Resultados | Documento), los cuatro campos de búsqueda siempre a la vista, todos los atajos de teclado y la densidad de información.
+- Señales de fracaso según el usuario: mostrar menos información por pantalla (más aire, tarjetas grandes, más desplazamiento) o tener aspecto de panel SaaS genérico sin carácter propio.
 - Nombre visible «Oráculo». Interfaz y textos en español de España.
 - No se recuperan las funciones descartadas: listas de entidades, tipos de documento, fechas «adivinadas» a partir del texto, etiquetas sugeridas.
 
@@ -57,7 +58,7 @@ Sirve cuando el documento buscado aparece en segundos, con lo buscado resaltado 
 
 - Documentación de uso y técnica: `README.md` y `CLAUDE.md` (decisiones de diseño y su porqué).
 - La Biblioteca real del usuario (datos privados; no se usan como contenido de demostración fuera de la app).
-- Interfaz existente: `static/`. Referencia visual: cBank.
+- Interfaz existente: `static/` (el aspecto anterior, heredado de cBank, sirve como evidencia, no como referencia).
 - No hay testimonios, métricas públicas ni material de marketing; no es un producto que se comercialice.
 
 ## Product Principles

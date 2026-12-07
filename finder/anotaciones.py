@@ -9,6 +9,11 @@ Las nuestras llevan en su diccionario la clave propia `/FinderJR` con sus propie
 distinguen de las de otros programas (que no se tocan ni se muestran como editables) y se pueden volver
 a editar con los mismos valores. La geometría se lee siempre de la anotación (por si se movió en Acrobat).
 
+Texto: la letra es Archivo (la de la interfaz), incrustada una vez por documento (`fuentes/archivo-anotaciones.ttf`,
+reducida al alfabeto latino, ~45 KB) y dibujada a mano en la apariencia de la anotación con las mismas medidas
+que el editor (margen 2 pt, interlineado 1,16). En `/DA` sigue Helvetica: si alguien edita esa nota en Acrobat,
+Acrobat la redibuja en Helvetica (decisión del usuario, diciembre 2026).
+
 Coordenadas: el cliente trabaja en puntos sobre la página tal como se ve (con su rotación aplicada,
 origen arriba a la izquierda); aquí se convierten a las de la página sin rotar, que son las de PyMuPDF.
 """
@@ -25,6 +30,13 @@ AUTOR = "FinderJR"
 TIPOS = ("texto", "rect", "elipse", "flecha", "marcador")
 _COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 _FONDO_TEXTO = (1.0, 0.976, 0.769)  # amarillo claro de nota (#fff9c4)
+
+FUENTE_TEXTO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fuentes", "archivo-anotaciones.ttf")
+_FUENTE_NOMBRE = "FJRArchivo"
+_CLAVE_FUENTE = "FinderJRFuente"  # en el catálogo: xref de la fuente ya incrustada en este PDF
+_PADDING = 2.0  # como .anot-text en styles.css
+_INTERLINEA = 1.16
+_fuente: Optional[fitz.Font] = None
 
 
 class AnotacionError(ValueError):
@@ -128,6 +140,83 @@ def _normalizar(it: Dict[str, Any], ancho: float, alto: float) -> Dict[str, Any]
     return p
 
 
+def _font() -> fitz.Font:
+    global _fuente
+    if _fuente is None:
+        _fuente = fitz.Font(fontfile=FUENTE_TEXTO)
+    return _fuente
+
+
+def _xref_fuente(pdf: fitz.Document, page: fitz.Page) -> int:
+    """xref de Archivo en este PDF: la reutiliza si ya se incrustó (aunque fuera en otra sesión)."""
+    cat = pdf.pdf_catalog()
+    tipo, valor = pdf.xref_get_key(cat, _CLAVE_FUENTE)
+    if tipo == "xref":
+        x = int(valor.split()[0])
+        if 0 < x < pdf.xref_length() and pdf.xref_get_key(x, "Type")[1] == "/Font":
+            return x
+    x = page.insert_font(fontname=_FUENTE_NOMBRE, fontfile=FUENTE_TEXTO)
+    pdf.xref_set_key(cat, _CLAVE_FUENTE, f"{x} 0 R")
+    return x
+
+
+def _lineas(texto: str, ancho: float, tam: float) -> List[str]:
+    """Reparte el texto en líneas como el navegador (pre-wrap + break-word): respeta los saltos y parte por
+    espacios; una palabra que no cabe se corta por letras."""
+    f = _font()
+    medir = lambda t: f.text_length(t, fontsize=tam)  # noqa: E731
+    out: List[str] = []
+    for parrafo in texto.split("\n"):
+        linea = ""
+        for trozo in re.findall(r"\S+\s*|\s+", parrafo):
+            if medir((linea + trozo).rstrip()) <= ancho:
+                linea += trozo
+                continue
+            if linea.strip():
+                out.append(linea.rstrip())
+            linea = trozo
+            while len(linea.rstrip()) > 1 and medir(linea.rstrip()) > ancho:  # palabra más ancha que la caja
+                n = len(linea.rstrip()) - 1
+                while n > 1 and medir(linea[:n]) > ancho:
+                    n -= 1
+                out.append(linea[:n])
+                linea = linea[n:]
+        out.append(linea.rstrip())
+    return out
+
+
+def _texto_archivo(pdf: fitz.Document, page: fitz.Page, a: fitz.Annot, p: Dict[str, Any]) -> None:
+    """Sustituye el texto en Helvetica de la apariencia por el mismo texto en Archivo."""
+    ap = pdf.xref_get_key(a.xref, "AP/N")
+    if ap[0] != "xref":
+        return
+    apx = int(ap[1].split()[0])
+    cont = pdf.xref_stream(apx).decode("latin-1")
+    if "BT" not in cont:
+        return
+    fx = _xref_fuente(pdf, page)
+    f = _font()
+    tam = float(p["tamano"])
+    x0, y0, x1, y1 = p["rect"]  # en la página tal como se ve: el ancho y alto de la caja de texto
+    borde = 0.75 if p["fondo"] else 0.0
+    pad = _PADDING + borde
+    ancho, alto = x1 - x0, y1 - y0
+    paso = tam * _INTERLINEA
+    base = pad + (paso - (f.ascender - f.descender) * tam) / 2 + f.ascender * tam  # primera línea, desde arriba
+    r, g, b = _rgb(p["color"])
+    ops = [f"BT /{_FUENTE_NOMBRE} {tam:g} Tf {r:.3f} {g:.3f} {b:.3f} rg"]
+    for i, linea in enumerate(_lineas(p["texto"], ancho - 2 * pad, tam)):
+        y = alto - base - i * paso
+        if y < -tam:
+            break
+        glifos = "".join(f"{f.has_glyph(ord(c)) or f.has_glyph(63):04x}" for c in linea)
+        ops.append(f"1 0 0 1 {pad:.2f} {y:.2f} Tm <{glifos}> Tj")
+    ops.append("ET")
+    nuevo = re.sub(r"BT.*ET", lambda _m: "\n".join(ops), cont, count=1, flags=re.S)
+    pdf.update_stream(apx, nuevo.encode("latin-1"))
+    pdf.xref_set_key(apx, "Resources/Font", f"<</{_FUENTE_NOMBRE} {fx} 0 R>>")
+
+
 def _crear(pdf: fitz.Document, page: fitz.Page, p: Dict[str, Any]) -> None:
     derot = page.derotation_matrix
     color = _rgb(p["color"])
@@ -142,9 +231,9 @@ def _crear(pdf: fitz.Document, page: fitz.Page, p: Dict[str, Any]) -> None:
         r = fitz.Rect(p["rect"]) * derot
         r.normalize()
         if tipo == "texto":
+            # Sin border_color: PyMuPDF ≥ 1.25 solo lo admite en texto enriquecido; el borde toma el color del texto
             a = page.add_freetext_annot(r, p["texto"], fontsize=p["tamano"], fontname="helv", text_color=color,
-                                        fill_color=_FONDO_TEXTO if p["fondo"] else None,
-                                        border_color=color if p["fondo"] else None, rotate=page.rotation)
+                                        fill_color=_FONDO_TEXTO if p["fondo"] else None, rotate=page.rotation)
             a.set_border(width=0.75 if p["fondo"] else 0)
         elif tipo == "elipse":
             a = page.add_circle_annot(r)
@@ -162,8 +251,8 @@ def _crear(pdf: fitz.Document, page: fitz.Page, p: Dict[str, Any]) -> None:
     a.set_info(title=AUTOR, content=p.get("texto", ""))
     if tipo == "texto":
         a.update(fontsize=p["tamano"], fontname="helv", text_color=color,
-                 fill_color=_FONDO_TEXTO if p["fondo"] else None,
-                 border_color=color if p["fondo"] else None, rotate=page.rotation)
+                 fill_color=_FONDO_TEXTO if p["fondo"] else None, rotate=page.rotation)
+        _texto_archivo(pdf, page, a, p)
     elif tipo == "marcador":
         a.update(blend_mode=fitz.PDF_BM_Multiply, opacity=0.5)
     else:

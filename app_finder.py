@@ -46,6 +46,8 @@ from finder.db import borrar_indice, get_conn, init_db, meta_get, meta_set
 from finder.extraccion import SEPARADOR_PAGINA, es_pdf
 
 STATIC_DIR = os.path.join(BASE_DIR, "static")
+# Las tipografías de la interfaz (static/fonts): el registro de Windows no siempre conoce .woff2
+mimetypes.add_type("font/woff2", ".woff2")
 DEFAULT_PORT = 8766
 # Huella del código cargado en este proceso: si otra instancia arranca con código distinto, releva a esta
 VERSION_CODIGO = relevo.huella_codigo(
@@ -239,10 +241,14 @@ def _fold(s: str) -> str:
     return "".join(unicodedata.normalize("NFD", c)[0] for c in s).lower()
 
 
-def make_snippet(text: str, terms: List[str]) -> str:
+_MARCA_PAGINA = "\ue000"  # un carácter que no es espacio: no lo colapsa \s+ y no altera las posiciones
+
+
+def make_snippet(text: str, terms: List[str]) -> Tuple[str, Optional[int]]:
+    """Fragmento alrededor del primer acierto y página (u hoja) donde está ese acierto."""
     if not text:
-        return ""
-    clean = re.sub(r"\s+", " ", text.replace(SEPARADOR_PAGINA.strip(), " | ")).strip()
+        return "", None
+    clean = re.sub(r"\s+", " ", text.replace(SEPARADOR_PAGINA.strip(), _MARCA_PAGINA)).strip()
     folded = _fold(clean)
     pos = -1
     for t in terms:
@@ -250,9 +256,11 @@ def make_snippet(text: str, terms: List[str]) -> str:
         if p != -1 and (pos == -1 or p < pos):
             pos = p
     if pos == -1:
-        return clean[:180] + ("…" if len(clean) > 180 else "")
+        frag = clean[:180] + ("…" if len(clean) > 180 else "")
+        return re.sub(r"\s*\ue000\s*", " | ", frag), None
     s, e = max(0, pos - 60), min(len(clean), pos + 160)
-    return ("…" if s else "") + clean[s:e] + ("…" if e < len(clean) else "")
+    frag = ("…" if s else "") + clean[s:e] + ("…" if e < len(clean) else "")
+    return re.sub(r"\s*\ue000\s*", " | ", frag), clean.count(_MARCA_PAGINA, 0, pos) + 1
 
 
 def query_documents(params: Dict[str, str]) -> Dict[str, Any]:
@@ -270,7 +278,9 @@ def query_documents(params: Dict[str, str]) -> Dict[str, Any]:
     items = []
     for r in rows:
         it = dict(r)
-        it["snippet"] = make_snippet(it.pop("texto") or "", ps["terms"])
+        it["snippet"], pag = make_snippet(it.pop("texto") or "", ps["terms"])
+        if pag and pag <= (it.get("num_paginas") or 0):  # fuera de rango = acierto en las anotaciones
+            it["pag_acierto"] = pag
         items.append(it)
     if items:
         conn = get_conn()

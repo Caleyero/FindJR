@@ -1,0 +1,441 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T16:12:07+00:00",
+  "title": "Design System: Oráculo",
+  "extensions": {
+    "colorMeta": {
+      "fuente": {
+        "role": "primary",
+        "displayName": "Color de la fuente",
+        "canonical": "#1d4ed8 (por defecto; lo fija Preferencias por fuente)",
+        "tonalRamp": [
+          "#000037",
+          "#031866",
+          "#11359a",
+          "#2453d1",
+          "#4378f9",
+          "#6ea0ff",
+          "#9cc7ff",
+          "#cbeeff"
+        ]
+      },
+      "cloth": {
+        "role": "primary",
+        "displayName": "Tela de encuadernación",
+        "canonical": "color-mix(in oklab, var(--fuente) 42%, #18201c)",
+        "tonalRamp": [
+          "#020a1d",
+          "#132541",
+          "#2a4267",
+          "#446290",
+          "#6483b4",
+          "#8ba6d2",
+          "#b3cbef",
+          "#ddf0ff"
+        ]
+      },
+      "cloth-deep": {
+        "role": "primary",
+        "displayName": "Tela honda",
+        "canonical": "color-mix(in oklab, var(--cloth) 80%, #000)"
+      },
+      "cloth-line": {
+        "role": "primary",
+        "displayName": "Filete de tela",
+        "canonical": "color-mix(in oklab, var(--cloth) 72%, #fff)"
+      },
+      "cloth-hover": {
+        "role": "primary",
+        "displayName": "Tela al paso",
+        "canonical": "color-mix(in oklab, var(--cloth) 86%, #fff)"
+      },
+      "on-cloth": {
+        "role": "primary",
+        "displayName": "Texto sobre tela"
+      },
+      "on-cloth-2": {
+        "role": "primary",
+        "displayName": "Rótulo sobre tela",
+        "canonical": "color-mix(in oklab, var(--fuente) 18%, #c9d3cd)"
+      },
+      "rubric": {
+        "role": "secondary",
+        "displayName": "Rúbrica",
+        "canonical": "#a8321f",
+        "tonalRamp": [
+          "#230000",
+          "#4a0600",
+          "#761f11",
+          "#a43826",
+          "#cb5b48",
+          "#e88674",
+          "#ffb1a0",
+          "#ffdccf"
+        ]
+      },
+      "marker": {
+        "role": "tertiary",
+        "displayName": "Marcador",
+        "canonical": "#f2d64b",
+        "tonalRamp": [
+          "#140900",
+          "#332300",
+          "#544000",
+          "#785f00",
+          "#9a8100",
+          "#baa541",
+          "#daca7d",
+          "#fcf0b5"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Papel biblia",
+        "canonical": "#f4f5f2",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252524",
+          "#424240",
+          "#61615f",
+          "#828380",
+          "#a5a5a3",
+          "#c9c9c7",
+          "#eeefed"
+        ]
+      },
+      "paper-hi": {
+        "role": "neutral",
+        "displayName": "Papel claro"
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Hoja"
+      },
+      "desk": {
+        "role": "neutral",
+        "displayName": "Mesa",
+        "canonical": "#e1e4de",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242623",
+          "#41433f",
+          "#60625d",
+          "#81837e",
+          "#a4a6a1",
+          "#c8cac6",
+          "#edefec"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#1b1f1d",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#232624",
+          "#3f4341",
+          "#5e6260",
+          "#7f8481",
+          "#a2a6a4",
+          "#c7cac8",
+          "#ecefee"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Tinta segunda"
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Tinta de metadatos"
+      },
+      "ink-4": {
+        "role": "neutral",
+        "displayName": "Tinta apagada"
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Filete"
+      },
+      "rule-soft": {
+        "role": "neutral",
+        "displayName": "Filete suave"
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Filete de tinta"
+      },
+      "checked": {
+        "role": "neutral",
+        "displayName": "Velo de marcado",
+        "canonical": "color-mix(in oklab, var(--cloth) 9%, var(--paper))"
+      },
+      "danger": {
+        "role": "neutral",
+        "displayName": "Peligro",
+        "canonical": "#9f1d1d",
+        "tonalRamp": [
+          "#240000",
+          "#4c0204",
+          "#781a18",
+          "#a7322d",
+          "#ce574e",
+          "#eb8379",
+          "#ffafa4",
+          "#ffdad1"
+        ]
+      },
+      "ok": {
+        "role": "neutral",
+        "displayName": "Correcto",
+        "canonical": "#2c6a3b",
+        "tonalRamp": [
+          "#001002",
+          "#092d13",
+          "#204d2a",
+          "#376f44",
+          "#599264",
+          "#83b38b",
+          "#add5b3",
+          "#d9f8dd"
+        ]
+      },
+      "warn": {
+        "role": "neutral",
+        "displayName": "Aviso",
+        "canonical": "#8a5a0b",
+        "tonalRamp": [
+          "#180600",
+          "#381e00",
+          "#5c3900",
+          "#835713",
+          "#a6783b",
+          "#c59d6b",
+          "#e5c39a",
+          "#ffeac9"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Recuento",
+        "purpose": "Solo el número de documentos de la cabecera de resultados."
+      },
+      "title": {
+        "displayName": "Título",
+        "purpose": "Marca, título del panel de Búsqueda, título del documento abierto."
+      },
+      "body": {
+        "displayName": "Cuerpo",
+        "purpose": "Filas, nombres de documento, campos."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Botones, pestañas, «Buscar en», selector de fuente, etiquetas."
+      },
+      "label": {
+        "displayName": "Rótulo",
+        "purpose": "Rótulos de campo y cabeceras de columna, en mayúsculas, pegados a su campo."
+      },
+      "document": {
+        "displayName": "Texto de documento",
+        "purpose": "Contexto de la concordancia, fragmentos y texto extraído (Source Serif 4)."
+      }
+    },
+    "shadows": [
+      {
+        "name": "pagina-sobre-mesa",
+        "value": "0 1px 2px rgba(27,31,29,0.18), 0 6px 18px rgba(27,31,29,0.12)",
+        "purpose": "La imagen de la página en el visor, sobre la mesa."
+      },
+      {
+        "name": "aviso",
+        "value": "0 2px 4px rgba(16,20,18,0.16), 0 10px 28px rgba(16,20,18,0.22)",
+        "purpose": "Toasts."
+      },
+      {
+        "name": "emergente",
+        "value": "0 2px 4px rgba(16,20,18,0.12), 0 14px 34px rgba(16,20,18,0.2)",
+        "purpose": "Menú emergente de etiquetar y expedientar."
+      },
+      {
+        "name": "modal",
+        "value": "0 2px 6px rgba(16,20,18,0.2), 0 24px 60px rgba(16,20,18,0.3)",
+        "purpose": "Diálogos, sobre velo rgba(16,20,18,0.55)."
+      },
+      {
+        "name": "filete-seleccion",
+        "value": "inset 0 0 0 1px var(--rubric)",
+        "purpose": "Fila abierta y campo «No contiene» con contenido."
+      },
+      {
+        "name": "subrayado-activo",
+        "value": "inset 0 -3px 0 <rubric|marker>",
+        "purpose": "Pestaña activa (rúbrica) y modo «Buscar en» activo (marcador)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Velo y entrada de modales (0,18–0,22 s), avisos (0,26 s), cambio de tela al cambiar de fuente (0,3 s), zoom de página (0,18 s)."
+      },
+      {
+        "name": "estado-rapido",
+        "value": "0.12s",
+        "purpose": "Color, fondo y subrayados de controles al paso."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation/transition-duration: 0.01ms",
+        "purpose": "prefers-reduced-motion anula todo movimiento."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "movil",
+        "value": "760px"
+      },
+      {
+        "name": "escritorio-compacto",
+        "value": "761px–1500px"
+      },
+      {
+        "name": "resultados-estrechos",
+        "value": "@container resultados 560px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Botón por defecto: hoja con filete de tinta.",
+      "html": "<button class=\"ds-btn\">Abrir</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;min-height:28px;border-radius:2px;font:600 12.5px/1.2 'Archivo',system-ui,sans-serif;font-stretch:87.5%;border:1px solid var(--ink, #1b1f1d);background:var(--sheet, #fff);color:var(--ink, #1b1f1d);cursor:pointer;transition:background-color .12s} .ds-btn:hover{background:var(--paper, #f4f5f2)} .ds-btn:active{background:var(--rule-soft, #e5e8e3)} .ds-btn:focus-visible{outline:2px solid var(--rubric, #a8321f);outline-offset:1px}"
+    },
+    {
+      "name": "Botón primario",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Una acción principal por zona: tinta invertida.",
+      "html": "<button class=\"ds-btn-primary\">Descargar</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;min-height:28px;border-radius:2px;font:600 12.5px/1.2 'Archivo',system-ui,sans-serif;font-stretch:87.5%;border:1px solid var(--ink, #1b1f1d);background:var(--ink, #1b1f1d);color:var(--paper, #f4f5f2);cursor:pointer;transition:background-color .12s} .ds-btn-primary:hover{background:#313733} .ds-btn-primary:active{background:#000} .ds-btn-primary:focus-visible{outline:2px solid var(--rubric, #a8321f);outline-offset:1px}"
+    },
+    {
+      "name": "Campo de búsqueda sobre la tela",
+      "kind": "input",
+      "refersTo": "search-field",
+      "description": "Los cuatro campos: papel encajado en la tela, anillo de marcador al enfocar.",
+      "html": "<div class=\"ds-cloth\"><label class=\"ds-label\">Contiene todas estas palabras</label><input class=\"ds-search\" placeholder=\"Ej: arrendamiento local\"></div>",
+      "css": ".ds-cloth{background:#193766;padding:12px 16px;display:flex;flex-direction:column;gap:4px;font-family:'Archivo',system-ui,sans-serif;font-stretch:87.5%} .ds-label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#a8bed3} .ds-search{background:var(--paper, #f4f5f2);border:1px solid transparent;border-radius:2px;padding:7px 28px 7px 9px;font:13.5px 'Archivo',system-ui,sans-serif;color:var(--ink, #1b1f1d);caret-color:var(--rubric, #a8321f);outline:none} .ds-search:not(:placeholder-shown){background:#fff;font-weight:500} .ds-search:focus{background:#fff;border-color:var(--paper, #f4f5f2);box-shadow:0 0 0 2px var(--marker, #f2d64b)}"
+    },
+    {
+      "name": "«Buscar en»",
+      "kind": "nav",
+      "refersTo": "",
+      "description": "Pestañas a ancho igual sobre la tela; la activa con subrayado de marcador.",
+      "html": "<div class=\"ds-seg\"><button class=\"on\">Todo</button><button>Nombre</button><button>Contenido</button></div>",
+      "css": ".ds-seg{display:grid;grid-template-columns:repeat(3,1fr);background:#193766;border-bottom:1px solid #546b90;font-family:'Archivo',system-ui,sans-serif;font-stretch:87.5%} .ds-seg button{background:transparent;border:0;padding:5px 4px 6px;font-size:12.5px;font-weight:600;color:#a8bed3;cursor:pointer;box-shadow:inset 0 -2px 0 transparent;transition:color .12s,box-shadow .12s} .ds-seg button:hover{color:#f1f4f1} .ds-seg button.on{color:#f1f4f1;box-shadow:inset 0 -3px 0 #f2d64b} .ds-seg button:focus-visible{outline:2px solid #f1f4f1;outline-offset:-2px}"
+    },
+    {
+      "name": "Etiqueta con barra de recuento",
+      "kind": "chip",
+      "refersTo": "tag-chip-on",
+      "description": "Fila de etiqueta sobre la tela con barra al pie de longitud exacta (--r).",
+      "html": "<div class=\"ds-cloth2\"><button class=\"ds-tag\" style=\"--tag:#e8c84a;--r:1\"><span class=\"dot\"></span><span>Factura</span><span class=\"n\">7439</span></button><button class=\"ds-tag on\" style=\"--tag:#9cc0e8;--r:.28\"><span class=\"dot\"></span><span>DIS</span><span class=\"n\">2294</span></button></div>",
+      "css": ".ds-cloth2{background:#193766;padding:8px;width:260px;font-family:'Archivo',system-ui,sans-serif;font-stretch:87.5%} .ds-tag{position:relative;display:grid;grid-template-columns:16px 1fr auto;align-items:center;gap:7px;width:100%;padding:2px 6px 6px 4px;border:1px solid transparent;border-radius:2px;background:transparent;color:#f1f4f1;font-size:12.5px;font-weight:500;text-align:left;cursor:pointer} .ds-tag::before{content:'';position:absolute;left:4px;bottom:1px;height:3px;width:calc((100% - 8px) * var(--r,0));background:var(--tag);opacity:.85} .ds-tag:hover{background:#36517b} .ds-tag .dot{width:10px;height:10px;justify-self:center;border-radius:1px;background:var(--tag)} .ds-tag .n{font-size:11.5px;color:#a8bed3;font-variant-numeric:tabular-nums} .ds-tag.on{background:#f4f5f2;border-color:#f4f5f2;color:#1b1f1d;font-weight:700} .ds-tag.on .n{color:#444c47}"
+    },
+    {
+      "name": "Línea de concordancia",
+      "kind": "custom",
+      "refersTo": "hit-mark",
+      "description": "Componente insignia: contexto izquierdo contra un eje fijo, acierto en marcador, contexto derecho y página en rúbrica.",
+      "html": "<div class=\"ds-row\"><div class=\"ds-name\">MARIA JESUS ALVAREZ - Contrato arrendamiento.pdf</div><div class=\"ds-kwic\"><span class=\"l\"><span>CONTRATO DE </span></span><span class=\"r\"><mark>ARRENDAMIENTO</mark> En Villaviciosa, a 09 de abril</span><span class=\"loc\">p.&nbsp;1</span></div></div>",
+      "css": ".ds-row{width:420px;background:#fff;box-shadow:inset 0 0 0 1px #a8321f;padding:5px 6px 6px;font-family:'Archivo',system-ui,sans-serif;font-stretch:87.5%} .ds-name{font-weight:600;font-size:13px;color:#1b1f1d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .ds-kwic{display:flex;align-items:baseline;white-space:nowrap;margin-top:2px;font:12.5px/1.45 'Source Serif 4',Georgia,serif;color:#444c47} .ds-kwic .l{flex:0 0 34%;display:flex;justify-content:flex-end;overflow:hidden;color:#616964;-webkit-mask-image:linear-gradient(to right,transparent,#000 18px);mask-image:linear-gradient(to right,transparent,#000 18px)} .ds-kwic .l>span{padding-right:4px} .ds-kwic .r{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;padding-left:3px;border-left:1px solid color-mix(in oklab,#a8321f 45%,transparent)} .ds-kwic mark{background:#f2d64b;color:#1b1f1d;padding:0 1px;border-radius:1px;font-weight:600} .ds-kwic .loc{flex:none;margin-left:8px;font:600 11px 'Archivo',system-ui,sans-serif;color:#a8321f}"
+    },
+    {
+      "name": "Pestañas del documento",
+      "kind": "nav",
+      "refersTo": "",
+      "description": "La activa en tinta con subrayado de 3 px de rúbrica.",
+      "html": "<div class=\"ds-tabs\"><button class=\"on\">Con Resaltado</button><button>Visor PDF</button><button>Texto</button></div>",
+      "css": ".ds-tabs{display:flex;gap:2px;background:#f4f5f2;border-bottom:1px solid #d3d7d1;font-family:'Archivo',system-ui,sans-serif;font-stretch:87.5%} .ds-tabs button{background:transparent;border:0;padding:6px 8px 8px;font-size:12.5px;font-weight:600;color:#616964;cursor:pointer;box-shadow:inset 0 -2px 0 transparent;transition:color .12s,box-shadow .12s} .ds-tabs button:hover{color:#1b1f1d} .ds-tabs button.on{color:#1b1f1d;box-shadow:inset 0 -3px 0 #a8321f} .ds-tabs button:focus-visible{outline:2px solid #a8321f;outline-offset:1px}"
+    },
+    {
+      "name": "Pastillas de etiqueta y expediente",
+      "kind": "chip",
+      "refersTo": "exp-pill",
+      "description": "Etiqueta rellena de su color; expediente en hoja con filete y cuadrado del color.",
+      "html": "<div class=\"ds-pills\"><span class=\"ds-tagpill\" style=\"--tag:#e8c84a\">Factura</span><span class=\"ds-exppill\" style=\"--tag:#7aa36f\">Inspección Hacienda</span></div>",
+      "css": ".ds-pills{display:flex;gap:4px;font-family:'Archivo',system-ui,sans-serif;font-stretch:87.5%} .ds-tagpill{display:inline-flex;align-items:center;padding:1px 8px;border-radius:2px;background:var(--tag);color:#1b1f1d;font-size:11.5px;font-weight:600;line-height:1.6} .ds-exppill{display:inline-flex;align-items:center;gap:4px;padding:1px 6px 1px 5px;border-radius:2px;border:1px solid #616964;background:#fff;color:#1b1f1d;font-size:11.5px;font-weight:600;line-height:1.5;cursor:pointer} .ds-exppill::before{content:'';width:7px;height:7px;border-radius:1px;background:var(--tag)} .ds-exppill:hover{border-color:#1b1f1d}"
+    }
+  ],
+  "narrative": {
+    "northStar": "La Concordancia",
+    "overview": "Oráculo es una tabla de concordancia encuadernada. Cada resultado es una línea en la que la palabra encontrada cae siempre sobre el mismo eje vertical, con su contexto a izquierda y derecha, para que lo literal se compruebe bajando la vista por una columna y no leyendo fragmentos sueltos. Todo lo demás sirve a esa lectura: tres paneles de trabajo (Búsqueda | Resultados | Documento) a toda la altura, densidad de herramienta de experto y ningún adorno que robe una línea de información.\n\nEl material es el de un libro de consulta: una encuadernación de tela, tintada con el color de la fuente activa y oscurecida, forma una L (banda superior y panel de Búsqueda); dentro, papel biblia para los resultados y para la cabecera del documento, y la página real reposa sobre una mesa gris. La tinta es casi negra con un punto verde; la rúbrica roja marca lo seleccionado y los localizadores (la página del acierto, el orden activo, la pestaña activa); el amarillo de marcador existe solo para los aciertos. Filetes de 1 px, esquinas de 2 px y profundidad solo donde algo está físicamente encima de otra cosa.\n\nSe rechaza expresamente el aspecto anterior copiado de cBank y cualquier lectura de panel SaaS genérico: tarjetas aireadas, más desplazamiento o menos filas por pantalla son fracasos de este sistema.",
+    "keyCharacteristics": [
+      "Línea de concordancia con eje fijo en la columna Documento; la página del acierto en rúbrica al final.",
+      "Tela del color de la fuente en L; papel y mesa para el contenido.",
+      "Tres valores con significado: rúbrica (selección y localizadores), marcador (aciertos) y tela (fuente activa).",
+      "Archivo semicondensada con cifras tabulares para la interfaz; Source Serif 4 solo para texto de documentos.",
+      "Barras de longitud exacta como única visualización de recuentos.",
+      "Densidad alta: cuerpo de 13 px, filas de concordancia de una línea, cabeceras compactas."
+    ],
+    "rules": [
+      {
+        "name": "The Marker Rule",
+        "body": "El amarillo (`marker`) significa «aquí está lo que buscaste». No se usa para marcados, selección, avisos ni énfasis. Lo marcado con la casilla es un velo de tela, nunca amarillo.",
+        "section": "colors"
+      },
+      {
+        "name": "The Rubric Rule",
+        "body": "La rúbrica señala dónde estás y dónde está el acierto: selección, localizador de página, orden y pestaña activos. No se usa como color de marca ni para botones de acción.",
+        "section": "colors"
+      },
+      {
+        "name": "The Cloth Rule",
+        "body": "El color de la fuente nunca aparece puro en superficies grandes: siempre como tela oscurecida, para que el texto claro sea legible con cualquier color elegido y la fuente se reconozca de reojo.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Voices Rule",
+        "body": "Archivo habla la interfaz; Source Serif 4 cita los documentos. Nada de la interfaz va en serif y ningún texto extraído va en Archivo.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Todas las cifras son tabulares (`font-variant-numeric: tabular-nums` en el cuerpo): recuentos, fechas y páginas se alinean en columna.",
+        "section": "typography"
+      },
+      {
+        "name": "The Density Rule",
+        "body": "Ninguna mejora visual puede costar filas visibles. Si un cambio reduce la información por pantalla, se descarta.",
+        "section": "layout"
+      },
+      {
+        "name": "The Paper-On-Desk Rule",
+        "body": "Solo proyecta sombra lo que flota de verdad sobre otra superficie. Paneles, filas, botones y pastillas son planos; el estado se marca con filetes interiores (`inset 0 0 0 1px`) o subrayados interiores (`inset 0 -3px 0`).",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** mantener el eje de concordancia a la misma distancia en todas las filas (`--kwic-at`, 34 %) y el acierto siempre en marcador.",
+      "**Do** derivar toda la tela de `--fuente` con `color-mix` en oklab (42 % sobre `#18201c`), para que cualquier fuente siga siendo tela oscura.",
+      "**Do** representar recuentos con barras de longitud exacta (`--r` = recuento / mayor) al pie del elemento, de 3–4 px.",
+      "**Do** usar cifras tabulares, formato español (`1.224,50`, `dd/mm/aaaa`) y Archivo al 87,5 % de anchura en toda la interfaz.",
+      "**Do** marcar estados con filetes y subrayados interiores (rúbrica para selección, marcador para el modo de búsqueda).",
+      "**Do** usar iconos SVG de trazo 1,8 a 15 px, en `currentColor`."
+    ],
+    "donts": [
+      "**Don't** usar el amarillo de marcador para nada que no sea un acierto o el modo de búsqueda activo.",
+      "**Don't** usar la rúbrica como color de botón ni de marca.",
+      "**Don't** pintar superficies grandes con el color puro de la fuente.",
+      "**Don't** poner texto de interfaz en Source Serif 4 ni texto de documentos en Archivo.",
+      "**Don't** añadir sombras a paneles, filas, botones o pastillas; ni radios mayores de 2 px.",
+      "**Don't** convertir resultados en tarjetas, añadir aire que quite filas ni poner rótulos de sección sobre títulos (antetítulos): el título se basta.",
+      "**Don't** volver al aspecto de cBank ni a la estética de panel SaaS genérico."
+    ]
+  }
+}

@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Oráculo · Biblioteca documental</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231e3a8a'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' transform='translate(4,4)'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h6.5'/%3E%3Cpolyline points='14 2 14 8 20 8'/%3E%3Cline x1='8' y1='11' x2='13' y2='11'/%3E%3Cline x1='8' y1='15' x2='11.5' y2='15'/%3E%3Ccircle cx='17.2' cy='16.8' r='3.2'/%3E%3Cline x1='19.6' y1='19.2' x2='21.8' y2='21.4'/%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b1f1d'/%3E%3Cg fill='none' stroke='%23f4f5f2' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' transform='translate(4,4)'%3E%3Cpath d='M3 6h7M6 12h4M4 18h6'/%3E%3Cpath d='M12 3.5v17' stroke-width='1.5'/%3E%3Crect x='14' y='9.5' width='7' height='5' rx='1'/%3E%3Cpath d='M14 6h5M14 18h3'/%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="preload" href="/static/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body data-vista="busqueda">
@@ -140,13 +141,9 @@
   <header class="topbar">
     <div class="topbar-brand">
       <div class="brand-logo" aria-hidden="true">
-        <svg class="brand-logo-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h6.5"/>
-          <polyline points="14 2 14 8 20 8"/>
-          <line x1="8" y1="11" x2="13" y2="11"/>
-          <line x1="8" y1="15" x2="11.5" y2="15"/>
-          <circle cx="17.2" cy="16.8" r="3.2"/>
-          <line x1="19.6" y1="19.2" x2="21.8" y2="21.4"/>
+        <svg class="brand-logo-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <!-- Marca propia: la línea de concordancia (contexto, eje, palabra encontrada) -->
+          <path d="M3 6h7M6 12h4M4 18h6"/><path d="M12 3.5v17" stroke-width="1.3"/><rect x="14" y="9.5" width="7" height="5" rx="1"/><path d="M14 6h5M14 18h3"/>
         </svg>
       </div>
       <div>
@@ -173,12 +170,6 @@
       </button>
       <button class="btn btn-secondary" id="btnSync" title="Buscar documentos nuevos o modificados en la Biblioteca">
         <svg class="icon"><use href="#ico-refresh"></use></svg> <span class="btn-label">Sincronizar</span>
-      </button>
-      <button class="btn btn-secondary" id="btnExportCsv" title="Exportar la lista de resultados a Excel (CSV)">
-        <svg class="icon"><use href="#ico-table"></use></svg> <span class="btn-label">Exportar Excel</span>
-      </button>
-      <button class="btn btn-primary" id="btnExportPdfBundle" title="Generar un único PDF con los documentos encontrados (máx. 300)">
-        <svg class="icon"><use href="#ico-layers"></use></svg> <span class="btn-label">Unir resultados en 1 PDF</span>
       </button>
       <button class="btn btn-outline solo-local" id="btnOpenPrefs" title="Preferencias: fuentes de documentos, carpetas y exclusiones">
         <svg class="icon"><use href="#ico-settings"></use></svg> <span class="btn-label">Preferencias</span>
@@ -246,34 +237,48 @@
           </div>
         </form>
 
-        <!-- ETIQUETAS (manuales: las pone siempre el usuario) -->
-        <div class="tags-section">
-          <div class="tags-header">
-            <label><svg class="icon icon-label"><use href="#ico-tag"></use></svg> Etiquetas</label>
-            <button type="button" class="btn-link solo-local" id="btnManageTags" title="Renombrar, cambiar color o tecla, borrar">Gestionar</button>
+        <!-- ETIQUETAS y EXPEDIENTES: dos desplegables en una fila; la lista se abre encima del calendario -->
+        <div class="filtros-compactos">
+          <div class="fc" id="fcEt">
+            <button type="button" class="fc-btn" id="btnFcEt" aria-expanded="false" aria-controls="fcEtPanel" title="Filtrar por etiquetas (manuales: las pones tú)">
+              <svg class="icon"><use href="#ico-tag"></use></svg>
+              <span class="fc-texto"><span class="fc-label">Etiquetas</span><span class="fc-valor" id="fcEtValor">Todas</span></span>
+              <svg class="icon icon-caret" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="fc-panel tags-section" id="fcEtPanel" hidden>
+              <div class="tags-header">
+                <label><svg class="icon icon-label"><use href="#ico-tag"></use></svg> Etiquetas</label>
+                <button type="button" class="btn-link solo-local" id="btnManageTags" title="Renombrar, cambiar color o tecla, borrar">Gestionar</button>
+              </div>
+              <div class="tags-filter-list" id="tagFilterList"></div>
+              <div class="tags-new-row">
+                <input type="text" id="newTagInput" maxlength="40" placeholder="Nueva etiqueta…" autocomplete="off" />
+                <button type="button" class="btn btn-sm btn-xs" id="btnNewTag" title="Crear etiqueta">+ Crear</button>
+              </div>
+              <small class="filter-hint">
+                Clic: ver solo los que la llevan · <b>Ctrl+clic</b>: ocultarlos.<br />
+                Teclas <b>1-9</b>: poner/quitar al documento actual (o a los marcados).
+              </small>
+            </div>
           </div>
-          <div class="tags-filter-list" id="tagFilterList"></div>
-          <div class="tags-new-row">
-            <input type="text" id="newTagInput" maxlength="40" placeholder="Nueva etiqueta…" autocomplete="off" />
-            <button type="button" class="btn btn-sm btn-xs" id="btnNewTag" title="Crear etiqueta">+ Crear</button>
+          <div class="fc" id="fcExp">
+            <button type="button" class="fc-btn" id="btnFcExp" aria-expanded="false" aria-controls="fcExpPanel" title="Ver solo los documentos de un expediente">
+              <svg class="icon"><use href="#ico-briefcase"></use></svg>
+              <span class="fc-texto"><span class="fc-label">Expediente</span><span class="fc-valor" id="fcExpValor">Ninguno</span></span>
+              <svg class="icon icon-caret" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="fc-panel exp-section" id="fcExpPanel" hidden>
+              <div class="tags-header">
+                <label><svg class="icon icon-label"><use href="#ico-briefcase"></use></svg> Expedientes</label>
+                <button type="button" class="btn-link" id="btnNuevoExp" title="Crear un expediente (puede incluir los resultados de la búsqueda actual)">+ Nuevo</button>
+              </div>
+              <input type="text" id="expBuscar" maxlength="80" placeholder="Buscar expediente…" autocomplete="off" />
+              <div class="exp-list" id="expList"></div>
+              <small class="filter-hint">Clic: ver solo sus documentos (se combina con la búsqueda) · otro clic: quitar el filtro.</small>
+            </div>
           </div>
-          <small class="filter-hint">
-            Clic: ver solo los que la llevan · <b>Ctrl+clic</b>: ocultarlos.<br />
-            Teclas <b>1-9</b>: poner/quitar al documento actual (o a los marcados).
-          </small>
         </div>
-
-        <!-- EXPEDIENTES: agrupan documentos relacionados bajo un nombre (los crea y llena el usuario) -->
-        <div class="exp-section">
-          <div class="tags-header">
-            <label><svg class="icon icon-label"><use href="#ico-briefcase"></use></svg> Expedientes</label>
-            <button type="button" class="btn-link" id="btnNuevoExp" title="Crear un expediente (puede incluir los resultados de la búsqueda actual)">+ Nuevo</button>
-          </div>
-          <div class="exp-activo" id="expActivo" style="display: none;"></div>
-          <input type="text" id="expBuscar" maxlength="80" placeholder="Buscar expediente…" autocomplete="off" />
-          <div class="exp-list" id="expList"></div>
-          <small class="filter-hint">Clic: ver solo sus documentos (se combina con la búsqueda) · otro clic: quitar el filtro.</small>
-        </div>
+        <div class="exp-activo" id="expActivo" style="display: none;"></div>
 
         <!-- CALENDARIO: documentos por fecha de modificación (la única fecha que se muestra) -->
         <div class="cal-section" id="calSection">
@@ -288,16 +293,15 @@
             <button type="button" class="cal-btn" id="btnCalNext" title="Mes siguiente">&rsaquo;</button>
             <button type="button" class="cal-btn" id="btnCalNextYear" title="Año siguiente">&raquo;</button>
           </div>
-          <div class="cal-grid" id="calGrid"></div>
+          <div class="cal-grid" id="calGrid" title="Clic en un día (o en el mes): solo los documentos de esa fecha. Cuenta los que cumplen la búsqueda."></div>
           <div class="cal-filtro" id="calFiltro" style="display: none;">
             <span id="calFiltroText"></span>
             <button type="button" class="btn-link" id="btnCalQuitar" title="Quitar el filtro de fecha">Quitar</button>
           </div>
-          <small class="filter-hint">Clic en un día (o en el mes): solo los documentos de esa fecha. Cuenta los que cumplen la búsqueda.</small>
         </div>
 
-        <div class="search-help">
-          <strong>Cómo busca</strong>
+        <details class="search-help">
+          <summary>Cómo busca</summary>
           <ul>
             <li>Busca en el <b>texto</b> del documento, en el <b>nombre del archivo</b> y en su <b>carpeta</b>.</li>
             <li>No distingue mayúsculas ni acentos.</li>
@@ -306,7 +310,7 @@
             <li>Separadores indiferentes: <code>B-85890895</code> = <code>B85890895</code>.</li>
             <li>Los escaneados se pasan por OCR en segundo plano. Mientras no tengan texto (marcados <span class="ocr-badge">OCR</span>) solo se encuentran por nombre y carpeta.</li>
           </ul>
-        </div>
+        </details>
       </div>
     </aside>
 
@@ -316,8 +320,8 @@
     <section class="grid-panel">
       <div class="kpi-bar">
         <div class="kpi-card">
-          <span class="kpi-label">Documentos encontrados</span>
           <strong class="kpi-value" id="kpiTotalDocs">0</strong>
+          <span class="kpi-label">documentos encontrados</span>
         </div>
         <div class="bulk-info" id="bulkInfo" style="display: none;">
           <span id="bulkInfoText">0 marcados</span>
@@ -326,21 +330,30 @@
           </button>
           <button type="button" class="bulk-clear" id="btnClearChecks" title="Desmarcar todos (Esc)">&times;</button>
         </div>
-        <button type="button" class="btn btn-sm btn-tag-menu" id="btnTagMenu" title="Poner o quitar etiquetas a los documentos marcados o a todos los resultados">
-          <svg class="icon"><use href="#ico-tag"></use></svg> <span id="btnTagMenuText">Etiquetar resultados</span> ▾
-        </button>
-        <button type="button" class="btn btn-sm btn-tag-menu" id="btnExpMenu" title="Añadir o quitar de un expediente los documentos marcados o todos los resultados">
-          <svg class="icon"><use href="#ico-briefcase"></use></svg> <span class="btn-label">Expediente</span> ▾
-        </button>
-        <div class="kpi-group-sort">
-          <label for="sortSelect">Ordenar:</label>
-          <select id="sortSelect">
-            <option value="relevancia">Relevancia</option>
-            <option value="fecha_desc">Fecha del archivo (más reciente)</option>
-            <option value="fecha_asc">Fecha del archivo (más antigua)</option>
-            <option value="file_asc">Nombre de archivo (A-Z)</option>
-            <option value="file_desc">Nombre de archivo (Z-A)</option>
-          </select>
+        <div class="kpi-actions">
+          <button type="button" class="btn btn-sm btn-tag-menu" id="btnTagMenu" title="Poner o quitar etiquetas a los documentos marcados o a todos los resultados">
+            <svg class="icon"><use href="#ico-tag"></use></svg> <span id="btnTagMenuText">Etiquetar resultados</span> <svg class="icon icon-caret" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <button type="button" class="btn btn-sm btn-tag-menu" id="btnExpMenu" title="Añadir o quitar de un expediente los documentos marcados o todos los resultados">
+            <svg class="icon"><use href="#ico-briefcase"></use></svg> <span class="btn-label">Expediente</span> <svg class="icon icon-caret" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <span class="kpi-sep" aria-hidden="true"></span>
+          <div class="kpi-group-sort">
+            <label for="sortSelect">Ordenar</label>
+            <select id="sortSelect">
+              <option value="relevancia">Relevancia</option>
+              <option value="fecha_desc">Fecha del archivo (más reciente)</option>
+              <option value="fecha_asc">Fecha del archivo (más antigua)</option>
+              <option value="file_asc">Nombre de archivo (A-Z)</option>
+              <option value="file_desc">Nombre de archivo (Z-A)</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-sm btn-tag-menu" id="btnExportCsv" title="Exportar la lista de resultados a Excel (CSV)">
+            <svg class="icon"><use href="#ico-table"></use></svg> <span class="btn-label">Exportar Excel</span>
+          </button>
+          <button type="button" class="btn btn-sm btn-primary" id="btnExportPdfBundle" title="Generar un único PDF con los documentos encontrados (máx. 300)">
+            <svg class="icon"><use href="#ico-layers"></use></svg> <span class="btn-label">Unir en 1 PDF</span>
+          </button>
         </div>
       </div>
 
@@ -383,7 +396,6 @@
     <aside class="preview-panel">
       <div class="preview-header" id="previewHeader">
         <div class="preview-title-block">
-          <span class="preview-badge" id="prevCategoria">Selecciona un documento</span>
           <h3 id="prevTitle" title="">Haz clic en cualquier fila del listado para previsualizar el documento</h3>
           <p id="prevSubtitle" class="preview-meta">Puedes usar las teclas ↑ y ↓ del teclado para recorrer los resultados rápidamente.</p>
           <div class="prev-tags" id="prevTags" style="display: none;"></div>
@@ -490,7 +502,7 @@
           <div class="placeholder-icon">
             <svg class="icon icon-xl"><use href="#ico-file-text"></use></svg>
           </div>
-          <h4>Previsualización Instantánea</h4>
+          <h4>Previsualización instantánea</h4>
           <p>Al seleccionar un documento verás aquí sus páginas con los términos buscados resaltados en amarillo.</p>
         </div>
 

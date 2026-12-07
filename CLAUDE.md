@@ -35,9 +35,12 @@ tareas programadas, relé, cabecera `X-FinderJR-Fuente`, registros `[FinderJR]`)
      llena siempre el usuario. Ver «Expedientes» más abajo.
    - Restos de esa etapa: `db._migrate_v1` (migración v1→v2 del índice) y el descarte de la clave
      obsoleta `dbges_sources` en `config.load_config`. Se pueden mantener; no hacen daño.
-2. **Interfaz replicada de cBank** (`C:\Users\ofici\Documents\Python\cBank`): tres paneles
-   (Búsqueda | Resultados | Previsualización con resaltado), redimensionables, mismos estilos.
-   Ante dudas de UI, consultar cBank y mantener la coherencia con ella.
+2. **Interfaz propia «Concordancia»** (diciembre 2026, a petición del usuario; antes era una réplica de cBank): tres paneles
+   (Búsqueda | Resultados | Previsualización con resaltado), redimensionables. Cada resultado es una línea de
+   concordancia (`kwicHtml` en `app.js`): el primer acierto en un eje fijo de la columna, contexto a los lados y
+   la página del acierto al final (`pag_acierto`, de `make_snippet`). Tela del color de la fuente en la banda
+   superior y el panel de Búsqueda; el amarillo solo para los aciertos. Ante dudas de UI, mandan DESIGN.md y
+   `.impeccable/surfaces/static-index-html.md`; cBank ya no es la referencia.
 3. **Pila mínima, sin frameworks**, igual que cBank: `ThreadingHTTPServer` de la stdlib, SQLite FTS5,
    PyMuPDF y JS/CSS sin librerías. Única dependencia: `PyMuPDF`. No añadir Flask, React, etc.
 4. **Solo local, sin servidor.** Se estudió desplegarlo en SERVER2022 como CVS-Web (servicio NSSM,
@@ -69,7 +72,7 @@ finder/traspaso.py     Etiquetas y expedientes de un puesto a otro (.finderjr/et
 finder/origen.py       «Traer de la oficina»: copia a demanda con el servicio de SyncBiblioteca y sincroniza
 finder/duplicados.py   Duplicados exactos (SHA-256): huellas, promoción de copias, consolidación, listado
 finder/anotaciones.py  Anotaciones de texto y formas en el propio PDF (listar, guardar)
-static/                index.html, app.js, styles.css (estilo cBank)
+static/                index.html, app.js, styles.css (sistema «Concordancia», ver DESIGN.md) y fonts/ (Archivo, Source Serif 4)
 tools/probar_api.py    Prueba de humo contra el servidor en marcha
 ```
 
@@ -218,6 +221,13 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
 - Texto de las anotaciones: `extract_pdf_text` lo añade tras `SEPARADOR_ANOTACIONES` (todas las anotaciones con
   `content`, también las de Acrobat) y se busca. No cuenta para `sin_texto` (`separar_anotaciones` en `_store`), lo
   conserva `ocr.aplicar` y el OCR dibuja las páginas con `annots=False`.
+- **Letra: Archivo incrustada** (diciembre 2026, a petición del usuario: Helvetica no le convencía). FreeText solo admite
+  las 14 fuentes estándar y el texto enriquecido de MuPDF no carga fuentes externas, así que `_texto_archivo` reescribe
+  el bloque de texto de la apariencia (`/AP/N`) con `finder/fuentes/archivo-anotaciones.ttf` (Archivo 500 estática,
+  solo alfabeto latino, ~45 KB, OFL), incrustada una vez por PDF (xref en la clave `/FinderJRFuente` del catálogo;
+  1.ª nota ≈ +55 KB, siguientes ≈ +1,5 KB). Reparto en líneas como el editor (pre-wrap, margen 2 pt, interlineado
+  1,16). `/DA` sigue en Helvetica: si se edita esa nota en Acrobat, Acrobat la redibuja en Helvetica (aceptado).
+  No se pasa `border_color` en texto simple: PyMuPDF ≥ 1.25 lo rechaza (antes fallaba guardar una nota con fondo).
 - UI: botón «Anotar» de la barra de páginas (vista «Con Resaltado»). Mientras se anota, `page_image?sin_anot=1`
   da la página sin las nuestras y el navegador las dibuja en un SVG encima (`viewBox` en puntos) para editarlas.
   Se guarda con «Guardar», al cambiar de página, de documento o de pestaña y con «Terminar». Supr/Ctrl+Z/Esc
@@ -252,7 +262,7 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
   desactivada). Nunca toca las manuales. Las etiquetas que crea no reciben tecla 1-9.
 - Las etiquetas se identifican por **nombre**: si se renombra «TEX» en Gestionar etiquetas, la regla
   volverá a crear «TEX». Para cambiarle el nombre, hacerlo en Preferencias.
-- UI: las automáticas se ven en la previsualización con ⚙ y rayado (`tag-pill.auto`, `get_doc` →
+- UI: las automáticas se ven en la previsualización con el icono de engranaje (SVG) y rayado (`tag-pill.auto`, `get_doc` →
   `etiquetas_auto`).
 
 ### Expedientes (`finder/expedientes.py`, noviembre 2026, a petición del usuario)
@@ -269,8 +279,9 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
   sale ordenada por él.
 - Desde el móvil: consultar, crear (`/api/expedientes`) y añadir/quitar (`/api/expedientar`); modificar y
   eliminar, solo en el PC.
-- UI: sección «Expedientes» del panel de búsqueda (buscador por nombre y notas, lista; clic = filtro, con
-  ficha con notas, «Editar» y «Quitar filtro»); botón «Expediente ▾» de los resultados (marcados o todos);
+- UI: desplegable «Expediente» del panel de búsqueda (diciembre 2026, a petición del usuario, junto al de «Etiquetas»,
+  para que el calendario quepa sin barra de desplazamiento: `initFiltrosCompactos`/`pintarResumenFiltros`): buscador
+  por nombre y notas, lista; clic = filtro, con ficha de una línea con notas, editar y quitar filtro; botón «Expediente ▾» de los resultados (marcados o todos);
   «+ Expediente» y pastillas con × en la previsualización (clic en la pastilla = filtrar). «+ Nuevo» ofrece
   añadir los marcados o los resultados de la búsqueda actual y deja activo el filtro del expediente creado.
   Pastillas: borde izquierdo del color y fondo blanco (las etiquetas van rellenas).
@@ -478,7 +489,7 @@ POST `/api/heartbeat`, `/api/sync`, `/api/open_location` (abre el Explorador en 
 
 ## Proyectos relacionados (misma carpeta `Documents\Python`)
 
-- **cBank**: modelo de arquitectura e interfaz.
+- **cBank**: modelo de arquitectura (la interfaz ya no lo sigue: ver la decisión 2).
 - **CVS-Web**: modelo del `menu.bat`/scripts de git; desplegado en SERVER2022 (no aplica a FinderJR).
 - **dbGes26**: ya no se usa (ver la decisión 1).
 
