@@ -148,7 +148,7 @@
       </div>
       <div>
         <h1 class="brand-title">Oráculo · Biblioteca documental</h1>
-        <p class="brand-subtitle" id="folderStatusText">Cargando Biblioteca...</p>
+        <p class="brand-subtitle" id="folderStatusText">Cargando…</p>
       </div>
       <div class="fuente-switch" id="fuenteSwitch" role="tablist" aria-label="Fuente de documentos"></div>
     </div>
@@ -168,10 +168,10 @@
       <button class="btn btn-secondary" id="btnOrigen" style="display: none;" title="Copiar ahora de la oficina los archivos nuevos o modificados (SyncBiblioteca, por VPN) e indexarlos, sin esperar a la copia de las 02:00">
         <svg class="icon"><use href="#ico-download"></use></svg> <span class="btn-label" id="btnOrigenLabel">Traer de la oficina</span>
       </button>
-      <button class="btn btn-secondary" id="btnSync" title="Buscar documentos nuevos o modificados en la Biblioteca">
+      <button class="btn btn-secondary" id="btnSync" title="Buscar documentos nuevos, modificados o borrados en la carpeta de la fuente activa">
         <svg class="icon"><use href="#ico-refresh"></use></svg> <span class="btn-label">Sincronizar</span>
       </button>
-      <button class="btn btn-outline solo-local" id="btnOpenPrefs" title="Preferencias: fuentes de documentos, carpetas y exclusiones">
+      <button class="btn btn-outline solo-local" id="btnOpenPrefs" title="Preferencias: fuentes, carpetas, etiquetado automático y traspaso entre puestos">
         <svg class="icon"><use href="#ico-settings"></use></svg> <span class="btn-label">Preferencias</span>
       </button>
     </div>
@@ -208,7 +208,7 @@
             <label for="qTodas"><svg class="icon icon-label"><use href="#ico-search"></use></svg> Contiene todas estas palabras</label>
             <div class="search-input-wrap">
               <input type="text" id="qTodas" class="search-field" data-key="todas" placeholder="Ej: davo pantalón 2023" />
-              <button type="button" class="clear-input-btn" data-clear="qTodas" title="Borrar">&times;</button>
+              <button type="button" class="clear-input-btn" data-clear="qTodas" title="Vaciar el campo" aria-label="Vaciar el campo">&times;</button>
             </div>
           </div>
 
@@ -216,7 +216,7 @@
             <label for="qAlguna"><svg class="icon icon-label"><use href="#ico-layers"></use></svg> Contiene alguna de estas palabras</label>
             <div class="search-input-wrap">
               <input type="text" id="qAlguna" class="search-field" data-key="alguna" placeholder="Ej: fianza garantía aval" />
-              <button type="button" class="clear-input-btn" data-clear="qAlguna" title="Borrar">&times;</button>
+              <button type="button" class="clear-input-btn" data-clear="qAlguna" title="Vaciar el campo" aria-label="Vaciar el campo">&times;</button>
             </div>
           </div>
 
@@ -224,7 +224,7 @@
             <label for="qFrase"><svg class="icon icon-label"><use href="#ico-align-left"></use></svg> Contiene esta frase exacta</label>
             <div class="search-input-wrap">
               <input type="text" id="qFrase" class="search-field" data-key="frase" placeholder="Ej: contrato de arrendamiento" />
-              <button type="button" class="clear-input-btn" data-clear="qFrase" title="Borrar">&times;</button>
+              <button type="button" class="clear-input-btn" data-clear="qFrase" title="Vaciar el campo" aria-label="Vaciar el campo">&times;</button>
             </div>
           </div>
 
@@ -232,7 +232,7 @@
             <label for="qExcluye"><svg class="icon icon-label"><use href="#ico-x-circle"></use></svg> No contiene ninguna de estas palabras</label>
             <div class="search-input-wrap">
               <input type="text" id="qExcluye" class="search-field search-exclude" data-key="excluye" placeholder="Ej: abono rectificativa" />
-              <button type="button" class="clear-input-btn" data-clear="qExcluye" title="Borrar">&times;</button>
+              <button type="button" class="clear-input-btn" data-clear="qExcluye" title="Vaciar el campo" aria-label="Vaciar el campo">&times;</button>
             </div>
           </div>
         </form>
@@ -240,7 +240,7 @@
         <!-- ETIQUETAS y EXPEDIENTES: dos desplegables en una fila; la lista se abre encima del calendario -->
         <div class="filtros-compactos">
           <div class="fc" id="fcEt">
-            <button type="button" class="fc-btn" id="btnFcEt" aria-expanded="false" aria-controls="fcEtPanel" title="Filtrar por etiquetas (manuales: las pones tú)">
+            <button type="button" class="fc-btn" id="btnFcEt" aria-expanded="false" aria-controls="fcEtPanel" title="Ver solo los documentos que llevan (o no llevan) ciertas etiquetas">
               <svg class="icon"><use href="#ico-tag"></use></svg>
               <span class="fc-texto"><span class="fc-label">Etiquetas</span><span class="fc-valor" id="fcEtValor">Todas</span></span>
               <svg class="icon icon-caret" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
@@ -303,11 +303,11 @@
         <details class="search-help">
           <summary>Cómo busca</summary>
           <ul>
-            <li>Busca en el <b>texto</b> del documento, en el <b>nombre del archivo</b> y en su <b>carpeta</b>.</li>
+            <li>Con «Todo» busca en el <b>texto</b> del documento, en el <b>nombre del archivo</b> y en su <b>carpeta</b>; «Nombre» mira solo el nombre del archivo.</li>
             <li>No distingue mayúsculas ni acentos.</li>
             <li>Las palabras se buscan por su comienzo: <code>arrend</code> encuentra <i>arrendamiento</i>, <i>arrendador</i>…</li>
             <li>Las cifras se encuentran con o sin punto de miles: <code>1224,00</code> = <code>1.224,00</code>.</li>
-            <li>Separadores indiferentes: <code>B-85890895</code> = <code>B85890895</code>.</li>
+            <li>Guiones, puntos y otros separadores no cuentan: <code>B-85890895</code> = <code>B85890895</code>.</li>
             <li>Los escaneados se pasan por OCR en segundo plano. Mientras no tengan texto (marcados <span class="ocr-badge">OCR</span>) solo se encuentran por nombre y carpeta.</li>
           </ul>
         </details>
@@ -328,7 +328,7 @@
           <button type="button" class="bulk-clear bulk-download" id="btnBulkDownload" title="Descargar los documentos marcados" aria-label="Descargar los marcados">
             <svg class="icon"><use href="#ico-download"></use></svg>
           </button>
-          <button type="button" class="bulk-clear" id="btnClearChecks" title="Desmarcar todos (Esc)">&times;</button>
+          <button type="button" class="bulk-clear" id="btnClearChecks" title="Desmarcar todos (Esc)" aria-label="Desmarcar todos">&times;</button>
         </div>
         <div class="kpi-actions">
           <button type="button" class="btn btn-sm btn-tag-menu" id="btnTagMenu" title="Poner o quitar etiquetas a los documentos marcados o a todos los resultados">
@@ -342,16 +342,16 @@
             <label for="sortSelect">Ordenar</label>
             <select id="sortSelect">
               <option value="relevancia">Relevancia</option>
-              <option value="fecha_desc">Fecha del archivo (más reciente)</option>
-              <option value="fecha_asc">Fecha del archivo (más antigua)</option>
-              <option value="file_asc">Nombre de archivo (A-Z)</option>
-              <option value="file_desc">Nombre de archivo (Z-A)</option>
+              <option value="fecha_desc">Fecha (más reciente primero)</option>
+              <option value="fecha_asc">Fecha (más antigua primero)</option>
+              <option value="file_asc">Nombre (A–Z)</option>
+              <option value="file_desc">Nombre (Z–A)</option>
             </select>
           </div>
-          <button type="button" class="btn btn-sm btn-tag-menu" id="btnExportCsv" title="Exportar la lista de resultados a Excel (CSV)">
+          <button type="button" class="btn btn-sm btn-tag-menu" id="btnExportCsv" title="Descargar la lista de resultados en CSV para Excel (fecha, nombre, ruta, páginas, etiquetas y expedientes)">
             <svg class="icon"><use href="#ico-table"></use></svg> <span class="btn-label">Exportar Excel</span>
           </button>
-          <button type="button" class="btn btn-sm btn-primary" id="btnExportPdfBundle" title="Generar un único PDF con los documentos encontrados (máx. 300)">
+          <button type="button" class="btn btn-sm btn-primary" id="btnExportPdfBundle" title="Juntar en un solo PDF los PDF de los resultados, en el orden actual (máx. 300)">
             <svg class="icon"><use href="#ico-layers"></use></svg> <span class="btn-label">Unir en 1 PDF</span>
           </button>
         </div>
@@ -367,22 +367,22 @@
                 <span class="col-resizer" data-col="col_fecha_px" title="Arrastra para cambiar el ancho (doble clic restaura)"></span>
               </th>
               <th class="col-concepto sortable-th" data-sort-col="file" title="Clic para ordenar por nombre de archivo">
-                <span class="th-content">Documento / Ocurrencia <span class="sort-indicator"></span></span>
+                <span class="th-content">Documento y primer acierto <span class="sort-indicator"></span></span>
               </th>
-              <th class="col-origen" title="Carpeta de la Biblioteca">
+              <th class="col-origen" title="Carpeta del archivo dentro de la fuente">
                 <span class="th-content">Carpeta</span>
                 <span class="col-resizer" data-col="col_origen_px" title="Arrastra para cambiar el ancho (doble clic restaura)"></span>
               </th>
             </tr>
           </thead>
           <tbody id="resultsTbody">
-            <tr><td colspan="4" class="empty-cell">Cargando documentos...</td></tr>
+            <tr><td colspan="4" class="empty-cell">Cargando documentos…</td></tr>
           </tbody>
         </table>
       </div>
 
       <div class="grid-footer">
-        <span id="paginationInfo">Mostrando 0 de 0 documentos</span>
+        <span id="paginationInfo">0 documentos</span>
         <div class="pagination-btns">
           <button class="btn btn-sm" id="btnPrevPage" disabled>&laquo; Anterior</button>
           <button class="btn btn-sm" id="btnNextPage" disabled>Siguiente &raquo;</button>
@@ -390,14 +390,14 @@
       </div>
     </section>
 
-    <div class="panel-resizer" id="resizerRight" title="Arrastra para redimensionar el grid y el previsualizador (doble clic para restaurar)"></div>
+    <div class="panel-resizer" id="resizerRight" title="Arrastra para repartir el ancho entre resultados y documento (doble clic para restaurar)"></div>
 
     <!-- 3. PANEL DERECHO: PREVISUALIZACIÓN -->
     <aside class="preview-panel">
       <div class="preview-header" id="previewHeader">
         <div class="preview-title-block">
-          <h3 id="prevTitle" title="">Haz clic en cualquier fila del listado para previsualizar el documento</h3>
-          <p id="prevSubtitle" class="preview-meta">Puedes usar las teclas ↑ y ↓ del teclado para recorrer los resultados rápidamente.</p>
+          <h3 id="prevTitle" title="">Ningún documento seleccionado</h3>
+          <p id="prevSubtitle" class="preview-meta">Haz clic en un resultado o recorre la lista con ↑ y ↓.</p>
           <div class="prev-tags" id="prevTags" style="display: none;"></div>
           <button type="button" class="prev-copias" id="prevCopias" style="display: none;" title="Ver las copias idénticas y decidir cuál conservar"></button>
         </div>
@@ -405,9 +405,9 @@
         <div class="preview-toolbar" id="previewToolbar" style="display: none;">
           <div class="view-tabs">
             <button type="button" class="tab-btn active" data-tab="highlight" title="Documento con las palabras buscadas resaltadas en amarillo">
-              <svg class="icon"><use href="#ico-search"></use></svg> Con Resaltado
+              <svg class="icon"><use href="#ico-search"></use></svg> Con resaltado
             </button>
-            <button type="button" class="tab-btn" data-tab="pdf" title="Visor PDF nativo del navegador">
+            <button type="button" class="tab-btn" data-tab="pdf" title="El PDF en el visor del navegador (buscar, imprimir, seleccionar texto)">
               <svg class="icon"><use href="#ico-file-text"></use></svg> Visor PDF
             </button>
             <button type="button" class="tab-btn" data-tab="text" title="Texto íntegro extraído del documento">
@@ -502,8 +502,7 @@
           <div class="placeholder-icon">
             <svg class="icon icon-xl"><use href="#ico-file-text"></use></svg>
           </div>
-          <h4>Previsualización instantánea</h4>
-          <p>Al seleccionar un documento verás aquí sus páginas con los términos buscados resaltados en amarillo.</p>
+          <p>Aquí verás sus páginas con las palabras buscadas resaltadas en amarillo.</p>
         </div>
 
         <div class="preview-pane" id="paneHighlight" style="display: none;">
@@ -533,7 +532,7 @@
     <div class="modal-dialog">
       <div class="modal-header">
         <h3 class="modal-title"><svg class="icon"><use href="#ico-settings"></use></svg> Preferencias</h3>
-        <button class="modal-close" id="btnClosePrefs">&times;</button>
+        <button class="modal-close" aria-label="Cerrar" title="Cerrar" id="btnClosePrefs">&times;</button>
       </div>
       <div class="modal-body">
         <div class="form-group">
@@ -551,7 +550,7 @@
         <div class="form-group">
           <label for="prefBiblioteca"><svg class="icon icon-label"><use href="#ico-folder"></use></svg> Carpeta de documentos</label>
           <input type="text" id="prefBiblioteca" placeholder="C:\Users\...\Documentos" />
-          <small class="form-help" id="prefFolderStatus">Ruta local o de red de la carpeta de documentos.</small>
+          <small class="form-help" id="prefFolderStatus">Ruta completa de la carpeta, local o de red.</small>
         </div>
 
         <div class="form-row-checks">
@@ -570,7 +569,7 @@
               <button type="button" class="btn btn-sm btn-secondary" id="btnAddExcluded">+ Añadir</button>
             </div>
           </div>
-          <small class="form-help">Cualquier carpeta con ese nombre, a cualquier nivel, se ignora.</small>
+          <small class="form-help">Se ignora cualquier carpeta con ese nombre, a cualquier profundidad.</small>
         </div>
         <div class="form-group auto-et">
           <label class="checkbox-label">
@@ -644,7 +643,7 @@
     <div class="modal-dialog modal-small">
       <div class="modal-header">
         <h3 class="modal-title"><svg class="icon"><use href="#ico-trash"></use></svg> Eliminar documento</h3>
-        <button class="modal-close" id="btnCloseDelete">&times;</button>
+        <button class="modal-close" aria-label="Cerrar" title="Cerrar" id="btnCloseDelete">&times;</button>
       </div>
       <div class="modal-body">
         <p class="delete-q">¿Enviar este archivo a la Papelera de reciclaje?</p>
@@ -672,7 +671,7 @@
     <div class="modal-dialog modal-small">
       <div class="modal-header">
         <h3 class="modal-title"><svg class="icon"><use href="#ico-download"></use></svg> Descargar <span id="downloadN"></span></h3>
-        <button class="modal-close" id="btnCloseDownload">&times;</button>
+        <button class="modal-close" aria-label="Cerrar" title="Cerrar" id="btnCloseDownload">&times;</button>
       </div>
       <div class="modal-body">
         <p class="delete-q">¿Cómo quieres descargarlos?</p>
@@ -691,7 +690,7 @@
     <div class="modal-dialog modal-dups">
       <div class="modal-header">
         <h3 class="modal-title"><svg class="icon"><use href="#ico-copy"></use></svg> Duplicados</h3>
-        <button class="modal-close" id="btnCloseDups">&times;</button>
+        <button class="modal-close" aria-label="Cerrar" title="Cerrar" id="btnCloseDups">&times;</button>
       </div>
       <div class="modal-body">
         <div class="dups-resumen">
@@ -716,8 +715,8 @@
   <div class="modal-backdrop" id="traspasoModal" style="display: none;">
     <div class="modal-dialog modal-traspaso">
       <div class="modal-header">
-        <h3 class="modal-title"><svg class="icon"><use href="#ico-download"></use></svg> Traspaso de etiquetas</h3>
-        <button class="modal-close" id="btnCloseTraspaso">&times;</button>
+        <h3 class="modal-title"><svg class="icon"><use href="#ico-download"></use></svg> Traspaso de etiquetas y expedientes</h3>
+        <button class="modal-close" aria-label="Cerrar" title="Cerrar" id="btnCloseTraspaso">&times;</button>
       </div>
       <div class="modal-body" id="traspasoBody"></div>
       <div class="modal-footer">
@@ -745,7 +744,7 @@
     <div class="modal-dialog modal-exp">
       <div class="modal-header">
         <h3 class="modal-title"><svg class="icon"><use href="#ico-briefcase"></use></svg> <span id="expModalTitulo">Nuevo expediente</span></h3>
-        <button class="modal-close" id="btnCloseExp">&times;</button>
+        <button class="modal-close" aria-label="Cerrar" title="Cerrar" id="btnCloseExp">&times;</button>
       </div>
       <div class="modal-body">
         <div class="form-group">
@@ -781,11 +780,11 @@
     <div class="modal-dialog">
       <div class="modal-header">
         <h3 class="modal-title"><svg class="icon"><use href="#ico-tag"></use></svg> Gestionar etiquetas</h3>
-        <button class="modal-close" id="btnCloseTags">&times;</button>
+        <button class="modal-close" aria-label="Cerrar" title="Cerrar" id="btnCloseTags">&times;</button>
       </div>
       <div class="modal-body">
         <div class="tags-manage-list" id="tagsManageList"></div>
-        <small class="form-help">Los cambios se guardan al momento. Las etiquetas se guardan en <code>etiquetas.db</code>, en la carpeta del programa: conviene incluirla en las copias de seguridad.</small>
+        <small class="form-help">Los cambios se guardan al momento. Las etiquetas y los expedientes de cada fuente están en <code>etiquetas_&lt;fuente&gt;.db</code>, en la carpeta del programa: no se pueden regenerar, inclúyelos en las copias de seguridad.</small>
       </div>
       <div class="modal-footer">
         <button class="btn btn-primary" id="btnDoneTags">Hecho</button>

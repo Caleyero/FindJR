@@ -228,7 +228,7 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
   1.ª nota ≈ +55 KB, siguientes ≈ +1,5 KB). Reparto en líneas como el editor (pre-wrap, margen 2 pt, interlineado
   1,16). `/DA` sigue en Helvetica: si se edita esa nota en Acrobat, Acrobat la redibuja en Helvetica (aceptado).
   No se pasa `border_color` en texto simple: PyMuPDF ≥ 1.25 lo rechaza (antes fallaba guardar una nota con fondo).
-- UI: botón «Anotar» de la barra de páginas (vista «Con Resaltado»). Mientras se anota, `page_image?sin_anot=1`
+- UI: botón «Anotar» de la barra de páginas (vista «Con resaltado»). Mientras se anota, `page_image?sin_anot=1`
   da la página sin las nuestras y el navegador las dibuja en un SVG encima (`viewBox` en puntos) para editarlas.
   Se guarda con «Guardar», al cambiar de página, de documento o de pestaña y con «Terminar». Supr/Ctrl+Z/Esc
   actúan sobre las anotaciones (`teclaAnotacion`; Supr nunca abre «Eliminar archivo» en este modo). Aviso si

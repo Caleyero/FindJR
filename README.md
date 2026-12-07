@@ -89,7 +89,7 @@ Si el archivo está abierto en otro programa, Windows no deja renombrarlo: hay q
 
 ## Anotar los PDF (solo en el PC)
 
-Botón **Anotar** de la barra de páginas (vista «Con Resaltado»): texto, rectángulo, elipse, flecha y
+Botón **Anotar** de la barra de páginas (vista «Con resaltado»): texto, rectángulo, elipse, flecha y
 marcador, con color, grosor, tamaño de letra y fondo de nota. En modo selección se mueven y redimensionan
 con el ratón; doble clic en un texto para editarlo; **Supr** quita la seleccionada, **Ctrl+Z** deshace,
 **Esc** suelta la selección o sale. Se guardan con «Guardar», al cambiar de página o de documento y con

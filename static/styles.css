@@ -1708,6 +1708,12 @@ mark.hl {
   margin-top: 12px;
 }
 
+#paginationInfo {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .grid-footer {
   padding: 6px 14px;
   border-top: 1px solid var(--rule);
@@ -1733,7 +1739,7 @@ mark.hl {
   border-radius: var(--radius);
   background: var(--tag, var(--rule-soft));
   color: var(--ink);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1.6;
   white-space: nowrap;
@@ -1760,7 +1766,7 @@ mark.hl {
   border: 1px solid var(--ink-3);
   background: var(--sheet);
   color: var(--ink);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
@@ -2053,7 +2059,7 @@ mark.hl {
 }
 .meta-item strong {
   display: block;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.07em;
   color: var(--ink-3);
@@ -2569,7 +2575,7 @@ div.tp-row:hover {
   border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 16px;
   text-align: center;
@@ -2628,7 +2634,7 @@ div.tp-row:hover {
 }
 .dups-hash {
   font-variant-numeric: tabular-nums;
-  font-size: 10.5px;
+  font-size: 11px;
   letter-spacing: 0.03em;
 }
 .dups-member {
@@ -2652,7 +2658,7 @@ div.tp-row:hover {
   text-decoration-color: var(--danger);
 }
 .dups-destino {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -2728,7 +2734,7 @@ div.tp-row:hover {
   vertical-align: top;
 }
 .tr-tabla th {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -3286,4 +3292,25 @@ body.remoto .prev-copias {
     gap: 5px;
     padding-top: 10px;
   }
+}
+
+/* ============================================================================
+   CORTE DE LÍNEA: títulos equilibrados, ayudas sin una palabra sola en la última línea
+   (progresivo: un navegador que no lo admita corta como siempre)
+   ========================================================================== */
+.preview-title-block h3,
+.modal-title,
+.empty-cell,
+.preview-placeholder p,
+.delete-q {
+  text-wrap: balance;
+}
+.form-help,
+.filter-hint,
+.search-help li,
+.toast,
+.auto-et-preview,
+.anot-aviso,
+#traspasoBody p {
+  text-wrap: pretty;
 }

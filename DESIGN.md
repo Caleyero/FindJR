@@ -209,11 +209,14 @@ Una paleta de papel y tinta casi acromática, con una tela que cambia de color c
 - **Control** (600, 12–12,5 px): botones, pestañas, «Buscar en», selector de fuente, etiquetas.
 - **Meta** (400–600, 11–11,5 px): carpeta, número de páginas, recuentos, ayudas.
 - **Label** (600, 11 px, 0,06em, mayúsculas): rótulos de campo del panel de Búsqueda y cabeceras de columna. Siempre pegados a su campo o columna.
-- **Document** (400, 12,5 px, 1,45, Source Serif 4): contexto de la línea de concordancia, fragmentos y texto extraído.
+- **Document** (400, 12,5 px, 1,45, Source Serif 4): contexto de la línea de concordancia y fragmentos. El texto extraído de la pestaña «Texto» es lectura seguida: 13,5 px, interlineado 1,6, máx. 78ch.
+- Pastillas, contadores y cabeceras pequeñas usan el paso **Meta** (11 px); no hay medio paso de 10,5 px. Los 10 px quedan solo para glifos de apoyo (indicador de orden, iniciales de los días, tecla de la etiqueta).
 
 ### Named Rules
 **The Two Voices Rule.** Archivo habla la interfaz; Source Serif 4 cita los documentos. Nada de la interfaz va en serif y ningún texto extraído va en Archivo.
 **The Note Rule.** Las anotaciones de texto que el usuario escribe en un PDF van en Archivo 500 de anchura normal, en el editor y en el propio PDF (incrustada desde `finder/fuentes/archivo-anotaciones.ttf`, mismas medidas: margen 2 pt, interlineado 1,16). Nunca Helvetica.
+
+**The Line Break Rule.** Títulos (documento abierto, ventanas, estados vacíos) con `text-wrap: balance`; ayudas, avisos y notas con `text-wrap: pretty`. Los intervalos llevan semirraya: «1–200 de 852», «A–Z».
 
 **The Tabular Rule.** Todas las cifras son tabulares (`font-variant-numeric: tabular-nums` en el cuerpo): recuentos, fechas y páginas se alinean en columna.
 

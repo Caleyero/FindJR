@@ -306,7 +306,7 @@ async function runSearch(resetOffset = true, opts = {}) {
     console.error("Error en búsqueda:", err);
     const msg = state.remoto && err instanceof TypeError
       ? "Se ha perdido la conexión o ha caducado la sesión. Recarga la página."
-      : `Error en la búsqueda: ${escapeHtml(err.message)}`;
+      : `La búsqueda ha fallado: ${escapeHtml(err.message.replace(/\.$/, ""))}. Vuelve a intentarlo.`;
     tbody.innerHTML = `<tr><td colspan="4" class="empty-cell">${msg}</td></tr>`;
   }
 }
@@ -334,7 +334,9 @@ function updateCounters() {
   document.getElementById("mobileNavCount").textContent = fmtNum(state.total_count);
   const fromIdx = state.total_count === 0 ? 0 : state.offset + 1;
   const toIdx = Math.min(state.offset + state.items.length, state.total_count);
-  document.getElementById("paginationInfo").textContent = `Mostrando ${fmtNum(fromIdx)}-${fmtNum(toIdx)} de ${fmtNum(state.total_count)} documentos`;
+  document.getElementById("paginationInfo").textContent = state.total_count
+    ? `${fmtNum(fromIdx)}–${fmtNum(toIdx)} de ${fmtNum(state.total_count)} documentos`
+    : "0 documentos";
   document.getElementById("btnPrevPage").disabled = state.offset <= 0;
   document.getElementById("btnNextPage").disabled = state.offset + state.limit >= state.total_count;
 }
@@ -352,13 +354,26 @@ function kwicHtml(it, terms) {
   return `<div class="snippet-match kwic"><span class="kwic-l"><span>${h.slice(0, i)}</span></span><span class="kwic-r">${h.slice(i)}</span>${loc}</div>`;
 }
 
+// Qué revisar cuando no sale nada: los filtros que no están a la vista en los cuatro campos
+function pistaSinResultados() {
+  const filtros = [
+    state.donde !== "todo" && `«Buscar en: ${state.donde === "nombre" ? "Nombre" : "Contenido"}»`,
+    (state.filtroEt.size || state.filtroEtx.size || state.sinEt) && "las etiquetas",
+    state.filtroExp && "el expediente",
+    state.fecha && "la fecha del calendario",
+  ].filter(Boolean);
+  if (!filtros.length) return "Prueba con menos palabras, con el comienzo de una palabra o revisa el campo «No contiene».";
+  const quien = filtros.length > 1 ? `${filtros.slice(0, -1).join(", ")} y ${filtros[filtros.length - 1]}` : filtros[0];
+  return `Hay otros filtros activos (${escapeHtml(quien)}): quita alguno o pulsa «Limpiar todo».`;
+}
+
 function renderGridRows() {
   const tbody = document.getElementById("resultsTbody");
   if (!state.items.length) {
     tbody.innerHTML = `
       <tr><td colspan="4" class="empty-cell">
         No hay documentos que cumplan la búsqueda.<br/>
-        <small>Prueba con menos palabras, con el comienzo de una palabra o revisa el campo «No contiene».</small>
+        <small>${pistaSinResultados()}</small>
       </td></tr>`;
     if (!state.folderConfigurada) {
       tbody.innerHTML = `
@@ -831,7 +846,7 @@ function prefsMostrarFuente(id) {
   const st = document.getElementById("prefFolderStatus");
   if (!f.biblioteca) st.textContent = "Indica la carpeta de esta fuente (ruta local o de red).";
   else if (f.biblioteca !== orig.biblioteca) st.textContent = "Carpeta nueva: se indexará al guardar.";
-  else st.textContent = orig.existe ? `Carpeta verificada · ${fmtNum(orig.total_docs)} documentos indexados` : "Atención: la carpeta no existe o no es accesible.";
+  else st.textContent = orig.existe ? `Carpeta verificada · ${fmtNum(orig.total_docs)} documentos indexados` : "No se encuentra la carpeta o no hay permiso para leerla: revisa la ruta.";
   const quitar = document.getElementById("btnQuitarFuente");
   quitar.disabled = id === state.fuente || prefs.fuentes.length <= 1;
   quitar.title = id === state.fuente ? "Es la fuente activa: cambia antes a otra para poder quitarla." : "Quitar la fuente (sus etiquetas se conservan)";
@@ -884,7 +899,7 @@ async function openPrefsModal(fid = null) {
     document.getElementById("prefsModal").style.display = "flex";
     if (!document.getElementById("prefBiblioteca").value) document.getElementById("prefBiblioteca").focus();
   } catch (err) {
-    showToast("Error al abrir las preferencias: " + err.message);
+    showToast("No se han podido abrir las Preferencias: " + err.message);
   }
 }
 
@@ -953,7 +968,7 @@ async function savePrefs() {
     state.wasIndexing = true;
     await loadInfo();
   } catch (err) {
-    showToast("Error guardando preferencias: " + err.message, 6000);
+    showToast("No se han guardado las Preferencias: " + err.message, 6000);
   }
 }
 
@@ -1208,8 +1223,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     window.location.href = `/api/export/csv?${buildQueryParams().toString()}`;
   });
   document.getElementById("btnExportPdfBundle").addEventListener("click", () => {
-    if (state.total_count === 0) return showToast("No hay documentos para unir en PDF.");
-    showToast(state.total_count > 300 ? "Se unirán los 300 primeros documentos según el orden actual." : "Generando PDF con los resultados…");
+    if (state.total_count === 0) return showToast("No hay resultados que unir en un PDF.");
+    showToast(state.total_count > 300 ? "Se unirán los 300 primeros documentos según el orden actual." : "Uniendo los PDF de los resultados…");
     window.location.href = `/api/export/pdf_bundle?${buildQueryParams().toString()}`;
   });
 
@@ -1287,7 +1302,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
   resizerRight.addEventListener("dblclick", () => {
     applyPanelLayout({ grid_fr: DEFAULT_LAYOUT.grid_fr, preview_fr: DEFAULT_LAYOUT.preview_fr }, true);
-    showToast("Proporción de resultados y previsualizador restaurada.");
+    showToast("Reparto entre resultados y documento restaurado.");
   });
 
   // Redimensionado de columnas
@@ -1408,7 +1423,7 @@ async function apiPost(url, payload) {
     await loadInfo(); // se pone al día con la fuente activa
     throw new Error("No se ha hecho nada: la fuente activa había cambiado en otra pestaña.");
   }
-  if (!res.ok || data.error) throw new Error(data.error || `Error ${res.status}`);
+  if (!res.ok || data.error) throw new Error(data.error || `el servidor ha respondido con el error ${res.status}`);
   return data;
 }
 
@@ -1672,7 +1687,7 @@ function renderTagPopover() {
   const target = currentTarget(popover.kind);
   const list = document.getElementById("tagPopoverList");
   if (!target || !target.n) {
-    document.getElementById("tagPopoverTitle").textContent = "No hay documentos a los que aplicar etiquetas";
+    document.getElementById("tagPopoverTitle").textContent = "No hay documentos que etiquetar";
     list.innerHTML = "";
     return;
   }
@@ -1995,7 +2010,7 @@ function renderExpPopover() {
   const target = currentTarget(expPop.kind);
   const list = document.getElementById("expPopoverList");
   if (!target || !target.n) {
-    document.getElementById("expPopoverTitle").textContent = "No hay documentos que añadir a un expediente";
+    document.getElementById("expPopoverTitle").textContent = "No hay documentos que añadir";
     list.innerHTML = "";
     return;
   }
@@ -2390,7 +2405,7 @@ async function bajar(url) {
   const r = await fetch(url);
   if (!r.ok) {
     const err = await r.json().catch(() => ({}));
-    throw new Error(err.error || `Error ${r.status}`);
+    throw new Error(err.error || `el servidor ha respondido con el error ${r.status}`);
   }
   return r;
 }
@@ -2644,9 +2659,9 @@ function resetPreview() {
   document.getElementById("highlightImg").removeAttribute("src");
   document.getElementById("previewPlaceholder").style.display = "";
   document.getElementById("prevSubtitle").style.display = "";
-  document.getElementById("prevTitle").textContent = "Haz clic en cualquier fila del listado para previsualizar el documento";
+  document.getElementById("prevTitle").textContent = "Ningún documento seleccionado";
   document.getElementById("prevTitle").title = "";
-  document.getElementById("prevSubtitle").textContent = "Puedes usar las teclas ↑ y ↓ del teclado para recorrer los resultados rápidamente.";
+  document.getElementById("prevSubtitle").textContent = "Haz clic en un resultado o recorre la lista con ↑ y ↓.";
 }
 
 // ============================================================================
@@ -2870,7 +2885,7 @@ async function ocrDocumento() {
     }
     showToast(data.con_texto
       ? `Texto reconocido: ${fmtNum(data.caracteres)} caracteres. Ya se puede buscar por su contenido.`
-      : "El OCR no ha reconocido texto (¿manuscrito o solo imagen?).", 5000);
+      : "El OCR no ha reconocido texto: puede ser manuscrito o solo una imagen.", 5000);
     await loadInfo();
     await runSearch(false, { keepPreview: true });
   } catch (err) {
@@ -3230,7 +3245,7 @@ async function cargarAnot() {
     const res = await fetch(`/api/doc/${doc.id}/anotaciones?page=${anot.page}${fuenteQuery()}`);
     const data = await res.json();
     if (ticket !== anot.cargando) return;
-    if (!res.ok || data.error) throw new Error(data.error || `Error ${res.status}`);
+    if (!res.ok || data.error) throw new Error(data.error || `el servidor ha respondido con el error ${res.status}`);
     anot.ancho = data.ancho;
     anot.alto = data.alto;
     anot.ajenas = data.ajenas || 0;
