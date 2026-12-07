@@ -24,7 +24,7 @@ SEPARADOR_PAGINA = "\n--- [PÁGINA SIGUIENTE] ---\n"
 # Tras el texto de las páginas va el de las anotaciones del PDF (las de FinderJR y las de otros programas):
 # está literalmente en el documento, así que también se busca. No cuenta para decidir si es un escaneado.
 SEPARADOR_ANOTACIONES = "\n--- [ANOTACIONES] ---\n"
-TEXTO_MAX_CHARS = 400000
+TEXTO_MAX_CHARS = 1000000
 _ANOTACIONES_MAX_CHARS = 20000
 
 EXT_WORD = {".docx", ".docm"}
