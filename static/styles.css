@@ -2018,12 +2018,16 @@ mark.hl {
 .image-scroll-wrap {
   padding: 14px;
   display: flex;
-  justify-content: center;
   align-items: flex-start;
   min-height: 100%;
 }
+/* Centrada con margin: auto (no con justify-content) y sin encogerse: al ampliar, lo que no cabe se sale
+   por la derecha y se alcanza con la barra; con justify-content la parte izquierda quedaba inaccesible
+   y flex-shrink devolvía la página al ancho del panel, así que el zoom no ampliaba */
 .page-stage {
   position: relative;
+  flex-shrink: 0;
+  margin: 0 auto;
   max-width: 100%;
   line-height: 0;
   transition: width 0.18s var(--ease-out);
