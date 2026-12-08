@@ -3073,6 +3073,8 @@ async function openTraspasoModal() {
       r.exp_actualizados.length && `Expedientes actualizados: ${lista(r.exp_actualizados)}`,
       r.exp_eliminados.length && `Expedientes eliminados en el otro puesto (sus documentos no se tocan): ${lista(r.exp_eliminados)}`,
       r.regla && "Se ha actualizado la regla de etiquetado automático de facturas",
+      r.gemini_nuevas && `${fmtNum(r.gemini_nuevas)} consultas a Gemini nuevas del otro puesto`,
+      r.gemini_quitadas && `${fmtNum(r.gemini_quitadas)} consultas a Gemini borradas en el otro puesto`,
     ].filter(Boolean);
     const pills = (xs) => (xs.length ? xs.map((n) => `<span class="tr-tag">${escapeHtml(n)}</span>`).join("") : '<span class="muted">sin etiquetas</span>');
     const filas = (r.conflictos || []).map((c) => {
@@ -3784,7 +3786,7 @@ function geminiMostrar(c, nueva) {
   document.getElementById("geminiMeta").textContent = [
     c.modelo,
     c.envio === "pdf" ? "se envió el PDF (no tiene texto)" : c.envio === "texto" ? "se envió el texto del documento" : "",
-    nueva ? "consulta nueva, guardada" : `guardada el ${geminiFecha(c.fecha)}`,
+    nueva ? "consulta nueva, guardada" : `guardada el ${geminiFecha(c.fecha)}` + (c.puesto ? ` en ${c.puesto}` : ""),
   ].filter(Boolean).join(" · ");
   geminiPintarHistorial();
 }
@@ -3797,8 +3799,9 @@ function geminiPintarHistorial() {
         <button type="button" class="gemini-h-ver" title="Ver esta respuesta">
           <span class="gemini-h-fecha">${escapeHtml(geminiFecha(c.fecha))}</span>
           <span class="gemini-h-preg">${escapeHtml(c.pregunta)}</span>
+          ${c.puesto ? `<span class="gemini-h-puesto" title="Consulta hecha en ${escapeHtml(c.puesto)}: llegó con el traspaso">${escapeHtml(c.puesto)}</span>` : ""}
         </button>
-        <button type="button" class="gemini-h-borrar solo-local" title="Borrar esta consulta" aria-label="Borrar">&times;</button>
+        ${c.puesto ? "" : '<button type="button" class="gemini-h-borrar solo-local" title="Borrar esta consulta" aria-label="Borrar">&times;</button>'}
       </li>`)
     .join("");
 }

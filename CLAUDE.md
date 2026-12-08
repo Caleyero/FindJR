@@ -266,6 +266,12 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
   fecha); se listan por huella **o** ruta, así que sobreviven a renombrar (misma huella) y a anotar (misma ruta).
   Misma pregunta + modelo + contenido → se reutiliza la última sin llamar a Gemini (ahorra cuota).
   Sustituyó a `gemini_cache.db` (una respuesta por clave; se borró).
+- **Viajan de la oficina a casa** con el traspaso (diciembre 2026, a petición del usuario): clave
+  `consultas_gemini` de `.finderjr/etiquetas.json` (`gemini.exportar`, solo las hechas en ese puesto). En casa
+  `gemini.importar` hace espejo **solo de las de ese puesto** (columna `puesto` = equipo de origen; NULL = propias):
+  añade las nuevas y quita las borradas allí; las propias nunca se tocan. Las recibidas no se pueden borrar en casa
+  (volverían): se borran en la oficina. El historial las marca con el nombre del equipo. Clave opcional: un archivo
+  sin ella (código anterior) no toca las recibidas.
 - Permitido desde el móvil (`remoto._RUTAS_POST_REMOTAS_RE`): es una consulta.
 
 ### Etiquetas (`finder/etiquetas.py`)
@@ -325,8 +331,8 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
   bidireccional: un puesto publica y el otro recibe.
 - Rol por fuente en Preferencias (`fuentes[i].traspaso` = `""` | `publicar` | `recibir`):
   - **publicar** (oficina): al final de cada `sync` escribe `<carpeta>/.finderjr/etiquetas.json` (carpeta oculta)
-    con etiquetas **manuales**, rechazos, expedientes con sus documentos, la regla `etiquetado_auto` y el nombre del
-    equipo. Solo si cambia el contenido (firma sin la fecha), para que SyncBiblioteca no lo copie a diario. Viaja
+    con etiquetas **manuales**, rechazos, expedientes con sus documentos, la regla `etiquetado_auto`, las consultas a
+    Gemini hechas allí (`consultas_gemini`, ver «Gemini») y el nombre del equipo. Solo si cambia el contenido (firma sin la fecha), para que SyncBiblioteca no lo copie a diario. Viaja
     con los archivos sin tocar SyncBiblioteca.
   - **recibir** (casa): en cada `sync`, si cambia la huella del archivo, `espejo`: en cada documento que aparece en
     él o en el anterior recibido, las etiquetas manuales pasan a ser las de la oficina; los expedientes de la

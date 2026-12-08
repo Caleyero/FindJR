@@ -90,6 +90,9 @@ def _db() -> sqlite3.Connection:
                         respuesta TEXT NOT NULL,
                         envio     TEXT,
                         fecha     TEXT NOT NULL)""")
+    if "puesto" not in {r[1] for r in conn.execute("PRAGMA table_info(consultas)")}:
+        # Equipo donde se hizo, si llegó con el traspaso entre puestos (NULL = hecha en este)
+        conn.execute("ALTER TABLE consultas ADD COLUMN puesto TEXT")
     conn.execute("CREATE INDEX IF NOT EXISTS consultas_hash ON consultas (fuente, hash)")
     conn.execute("CREATE INDEX IF NOT EXISTS consultas_ruta ON consultas (fuente, ruta_rel)")
     return conn
@@ -100,7 +103,7 @@ def _clave_pregunta(p: str) -> str:
 
 
 def _publica(r: sqlite3.Row) -> Dict[str, Any]:
-    return {k: r[k] for k in ("id", "modelo", "pregunta", "respuesta", "envio", "fecha", "nombre")}
+    return {k: r[k] for k in ("id", "modelo", "pregunta", "respuesta", "envio", "fecha", "nombre", "puesto")}
 
 
 def _ruta_clave(doc: Dict[str, Any]) -> str:
@@ -125,9 +128,63 @@ def borrar(consulta_id: int) -> None:
         conn = _db()
         try:
             with conn:
-                conn.execute("DELETE FROM consultas WHERE id = ? AND fuente = ?", (consulta_id, config.fuente_activa_id()))
+                conn.execute("DELETE FROM consultas WHERE id = ? AND fuente = ? AND puesto IS NULL",  # las recibidas se borran en su puesto
+                             (consulta_id, config.fuente_activa_id()))
         finally:
             conn.close()
+
+
+# ------------------------------------------------------------------------------
+# Traspaso entre puestos (finder/traspaso.py): las consultas de la oficina viajan a casa
+# ------------------------------------------------------------------------------
+
+_CAMPOS_TRASPASO = ("hash", "ruta_rel", "nombre", "modelo", "pregunta", "respuesta", "envio", "fecha")
+
+
+def _clave_traspaso(c: Dict[str, Any]) -> tuple:
+    return (c.get("fecha"), (c.get("ruta_rel") or "").replace("\\", "/"), c.get("modelo"), c.get("pregunta"))
+
+
+def exportar(fid: str) -> List[Dict[str, Any]]:
+    """Consultas hechas en este puesto (no las recibidas de otro), para publicarlas."""
+    with _LOCK:
+        conn = _db()
+        try:
+            rows = conn.execute("SELECT * FROM consultas WHERE fuente = ? AND puesto IS NULL ORDER BY fecha, id", (fid,)).fetchall()
+        finally:
+            conn.close()
+    return [{k: r[k] for k in _CAMPOS_TRASPASO} for r in rows]
+
+
+def importar(fid: str, items: List[Dict[str, Any]], puesto: str) -> Dict[str, int]:
+    """Espejo de las consultas publicadas por `puesto`: añade las nuevas y quita las que ya no publica
+    (borradas allí). Las hechas en este puesto no se tocan."""
+    puesto = puesto or "otro puesto"
+    with _LOCK:
+        conn = _db()
+        try:
+            with conn:
+                tenemos = {_clave_traspaso(dict(r)): r["id"] for r in conn.execute(
+                    "SELECT id, fecha, ruta_rel, modelo, pregunta FROM consultas WHERE fuente = ? AND puesto = ?", (fid, puesto))}
+                llegan = set()
+                nuevas = 0
+                for c in items or []:
+                    if not c.get("pregunta") or not c.get("respuesta") or not c.get("ruta_rel"):
+                        continue
+                    k = _clave_traspaso(c)
+                    llegan.add(k)
+                    if k in tenemos:
+                        continue
+                    conn.execute("INSERT INTO consultas (fuente, hash, ruta_rel, nombre, modelo, pregunta, respuesta, envio, "
+                                 "fecha, puesto) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                                 (fid, c.get("hash"), k[1], c.get("nombre"), c.get("modelo") or "", c["pregunta"],
+                                  c["respuesta"], c.get("envio"), c.get("fecha") or "", puesto))
+                    nuevas += 1
+                quitar = [i for k, i in tenemos.items() if k not in llegan]
+                conn.executemany("DELETE FROM consultas WHERE id = ?", [(i,) for i in quitar])
+        finally:
+            conn.close()
+    return {"nuevas": nuevas, "quitadas": len(quitar)}
 
 
 def _ultima(h: str, mod: str, preg: str) -> Optional[Dict[str, Any]]:

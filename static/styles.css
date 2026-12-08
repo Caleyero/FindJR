@@ -3485,3 +3485,12 @@ body.remoto .prev-copias {
   color: var(--danger);
   background: var(--danger-bg);
 }
+.gemini-h-puesto {
+  flex: none;
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ink-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 0 5px;
+}

@@ -7,7 +7,7 @@ a casa (solo copia, en un sentido). Cada fuente tiene un rol (`fuentes[i].traspa
 
 - «publicar» (oficina): al final de cada sincronización escribe `<carpeta>/.finderjr/etiquetas.json`
   (carpeta oculta) con las etiquetas **manuales**, los rechazos, los expedientes con sus documentos y la
-  regla de etiquetado automático. Solo si ha cambiado algo, para que SyncBiblioteca no lo copie a diario.
+  regla de etiquetado automático y las consultas a Gemini hechas allí. Solo si ha cambiado algo, para que SyncBiblioteca no lo copie a diario.
 - «recibir» (casa): al sincronizar, si ese archivo ha cambiado (SHA-256), lo aplica **en espejo**: en cada
   documento que aparece en él (o aparecía en el anterior) las etiquetas manuales pasan a ser las de la
   oficina, y los expedientes de la oficina quedan con sus documentos y notas. Lo que solo existe en casa
@@ -27,7 +27,7 @@ import sqlite3
 from collections import defaultdict
 from typing import Any, Dict, Optional, Set
 
-from . import config
+from . import config, gemini
 from .etiquetas import ALIAS, PALETA, clave
 
 VERSION = 1
@@ -89,6 +89,9 @@ def instantanea(conn: sqlite3.Connection, fte: Dict[str, Any]) -> Dict[str, Any]
                 ORDER BY x.ruta_rel, e.nombre""")],
         "expedientes": [],
         "etiquetado_auto": fte.get("etiquetado_auto"),
+        # Consultas a Gemini hechas en este puesto (diciembre 2026). Clave opcional: un puesto con código
+        # anterior la ignora, y un archivo sin ella no toca las recibidas en casa
+        "consultas_gemini": gemini.exportar(fte.get("id") or ""),
     }
     for r in conn.execute(f"SELECT id, nombre, notas, color FROM {ALIAS}.expedientes ORDER BY id"):
         docs = [x[0] for x in conn.execute(
@@ -290,6 +293,9 @@ def recibir(conn: sqlite3.Connection, fte: Dict[str, Any]) -> Optional[Dict[str,
         raise ValueError(f"{ruta}: formato desconocido.")
     previo_txt = _get(conn, "previo")
     res = espejo(conn, datos, json.loads(previo_txt) if previo_txt else None)
+    if "consultas_gemini" in datos:
+        g = gemini.importar(fte.get("id") or "", datos["consultas_gemini"], (datos.get("origen") or {}).get("puesto") or "")
+        res.update(gemini_nuevas=g["nuevas"], gemini_quitadas=g["quitadas"])
     res.update(fecha=_dt.datetime.now().isoformat(timespec="seconds"), exportado_en=datos.get("exportado_en"),
                origen=(datos.get("origen") or {}).get("nombre"), puesto=(datos.get("origen") or {}).get("puesto"),
                regla=None, visto=False)
