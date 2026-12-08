@@ -69,24 +69,68 @@ def extract_pdf_text(path: str, max_pages: int) -> Tuple[int, str]:
 
 
 MIN_CARACTERES_UTILES = 60
+# Un PDF de varias páginas con menos letras y cifras por página que esto es un escaneado con algún resto
+# impreso (cabecera, pie, código de verificación): una póliza de 25 páginas con 1.400 letras no tiene texto.
+MIN_CARACTERES_POR_PAGINA = 80
+
+# Sellos de firma digital: añaden una capa de texto a un escaneado («Firmado digitalmente por… Fecha:
+# 2025.02.10 13:15:38 +01'00'», «Firmado por … (R: B85890895) el día … con un certificado emitido por…»).
+# No son texto del documento y no deben salvar a un escaneado del OCR.
+_RE_ANCLA_FIRMA = re.compile(r"firmado\s+digitalmente|digitally\s+signed|firmado\s+por|signed\s+by", re.I)
+_RE_LINEA_FIRMA = re.compile(
+    r"firmado\s+digitalmente|digitally\s+signed|firmado\s+por|signed\s+by|certificado\s+emitido"
+    r"|\(R:|^\s*(?:por\s+)?[A-Z]?\d{7,8}[A-Z]?\)?\s*$|fecha:\s*\d{4}[.\-/]\d{1,2}[.\-/]\d{1,2}"
+    r"|[+\-]\d{2}'\d{2}'|\bCN=|SERIALNUMBER=", re.I)
+_VENTANA_FIRMA = 4  # líneas alrededor de un «Firmado…» en que el sello parte el nombre del firmante
+_RE_TROZO_NOMBRE = re.compile(r"^[A-ZÁÉÍÓÚÜÑ]+(?:\s+[A-ZÁÉÍÓÚÜÑ]+)?$")  # 1-2 palabras en mayúsculas, sin cifras
+
+
+def quitar_sellos_firma(texto: str) -> str:
+    """Texto sin los sellos de firma digital: las líneas con fórmulas de firma (NIF del representante, fecha
+    con zona horaria, «certificado emitido por»…) y, cerca de cada «Firmado…», los trozos de una o dos palabras
+    en mayúsculas en que el sello parte el nombre del firmante («FAUSTINO», «FAUSTINO ALONSO»)."""
+    if not texto or not _RE_ANCLA_FIRMA.search(texto):
+        return texto or ""
+    lineas = texto.split("\n")
+    fuera = set()
+    for i, linea in enumerate(lineas):
+        if _RE_LINEA_FIRMA.search(linea):
+            fuera.add(i)
+        if _RE_ANCLA_FIRMA.search(linea):
+            for j in range(max(0, i - _VENTANA_FIRMA), min(len(lineas), i + _VENTANA_FIRMA + 1)):
+                if _RE_TROZO_NOMBRE.match(lineas[j].strip()):
+                    fuera.add(j)
+    return "\n".join(l for i, l in enumerate(lineas) if i not in fuera)
 
 
 def caracteres_utiles(texto: str) -> Tuple[int, int]:
-    """(letras y cifras, caracteres de control) del texto de las páginas, sin separadores ni anotaciones.
-    Los caracteres de control salen de PDF cuya tipografía no dice qué letra es cada símbolo: hay «texto»,
-    pero ilegible e imposible de buscar."""
-    cuerpo = separar_anotaciones(texto or "")[0].replace(SEPARADOR_PAGINA, "")
+    """(letras y cifras, caracteres de control) del texto de las páginas, sin separadores, anotaciones ni
+    sellos de firma digital. Los caracteres de control salen de PDF cuya tipografía no dice qué letra es cada
+    símbolo: hay «texto», pero ilegible e imposible de buscar."""
+    cuerpo = separar_anotaciones(texto or "")[0].replace(SEPARADOR_PAGINA, "\n")
+    cuerpo = quitar_sellos_firma(cuerpo)
     utiles = sum(ch.isalnum() for ch in cuerpo)
     control = sum(ord(ch) < 32 and ch not in "\n\r\t" for ch in cuerpo)
     return utiles, control
 
 
+def paginas_texto(texto: str) -> int:
+    """Páginas del texto extraído (los separadores de página más uno), sin contar las anotaciones."""
+    return separar_anotaciones(texto or "")[0].count(SEPARADOR_PAGINA.strip()) + 1
+
+
 def es_sin_texto(texto: str) -> bool:
-    """Un PDF necesita OCR si casi no tiene letras (escaneado) o si lo ilegible supera a lo legible.
-    Antes se contaba la longitud del texto, separadores de página incluidos: a partir de 3 páginas un
-    escaneado parecía tener texto y nunca pasaba por el OCR."""
+    """Un PDF necesita OCR si casi no tiene letras (escaneado), si en un documento de varias páginas no llega
+    a MIN_CARACTERES_POR_PAGINA de media o si lo ilegible supera a lo legible. Los sellos de firma digital no
+    cuentan como letras.
+    Historia: primero se contaba la longitud del texto con los separadores de página (a partir de 3 páginas un
+    escaneado parecía tener texto); después, 60 letras en todo el documento (diciembre 2026), que dejaba fuera
+    los escaneados firmados digitalmente y las pólizas escaneadas con un pie impreso en cada página."""
     utiles, control = caracteres_utiles(texto)
-    return utiles < MIN_CARACTERES_UTILES or control > utiles
+    if utiles < MIN_CARACTERES_UTILES or control > utiles:
+        return True
+    paginas = paginas_texto(texto)
+    return paginas >= 2 and utiles / paginas < MIN_CARACTERES_POR_PAGINA
 
 
 def separar_anotaciones(texto: str) -> Tuple[str, str]:

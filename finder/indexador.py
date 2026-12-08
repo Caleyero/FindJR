@@ -161,7 +161,7 @@ def _store(conn, item: Tuple[str, str, int, float], er: Dict[str, Any], prev_id:
 # Sincronización
 # ------------------------------------------------------------------------------
 
-CRITERIO_SIN_TEXTO = "2"  # súbelo si cambia es_sin_texto: el índice se vuelve a revisar una vez
+CRITERIO_SIN_TEXTO = "3"  # súbelo si cambia es_sin_texto: el índice se vuelve a revisar una vez
 
 
 def revisar_sin_texto(conn) -> int:

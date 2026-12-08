@@ -28,12 +28,11 @@ from typing import Any, Dict, List, Optional
 import fitz  # PyMuPDF
 
 from . import config, duplicados
-from .extraccion import SEPARADOR_PAGINA, TEXTO_MAX_CHARS, caracteres_utiles, separar_anotaciones
+from .extraccion import SEPARADOR_PAGINA, TEXTO_MAX_CHARS, es_sin_texto, separar_anotaciones
 
 _PS1 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ocr_windows.ps1")
 DPI = 300            # resolución a la que se dibuja cada página
 _MAX_LADO = 9000     # el motor de Windows admite imágenes de hasta 10.000 px de lado
-MIN_CHARS = 60       # mismo umbral que «sin texto» en la indexación
 _SIN_VENTANA = 0x08000000  # CREATE_NO_WINDOW: que no parpadee una consola (FinderJR corre con pythonw)
 
 _LOCK = threading.Lock()          # un OCR cada vez (segundo plano y botón)
@@ -131,8 +130,9 @@ def _cache_guardar(h: str, texto: str, paginas: int) -> None:
 
 
 def con_texto(texto: Optional[str]) -> bool:
-    """Si el OCR ha reconocido algo útil (letras y cifras; los separadores de página no cuentan)."""
-    return caracteres_utiles(texto or "")[0] >= MIN_CHARS
+    """Si el OCR ha reconocido algo útil: el mismo criterio que «sin texto» en la indexación (letras y cifras
+    sin separadores ni sellos de firma, y por página en los documentos de varias páginas)."""
+    return not es_sin_texto(texto or "")
 
 
 # ------------------------------------------------------------------------------

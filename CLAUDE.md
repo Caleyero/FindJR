@@ -141,12 +141,17 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
 - `documentos_fts`: FTS5 *external content* sobre (`nombre`, `ruta_rel`, `texto`, `otras_rutas`) con
   `unicode61 remove_diacritics 2`, mantenida por triggers. Si se cambia el esquema, subir
   `SCHEMA_VERSION` y escribir la migración en `init_db` (versiones desconocidas se borran y se reindexa).
-- `sin_texto`/`necesita_ocr` = PDF sin texto útil (`extraccion.es_sin_texto`, diciembre 2026): < 60 letras y cifras
-  sin contar separadores de página ni anotaciones, **o** más caracteres de control que letras (tipografías sin
-  correspondencia Unicode: modelos AEAT, FNMT… salen como basura ilegible). Antes se medía `len(texto.strip())`
-  con los separadores dentro y los escaneados de ≥ 3 páginas nunca iban al OCR. `ocr.con_texto` usa el mismo
-  recuento. `indexador.revisar_sin_texto` aplica el criterio a lo ya indexado una vez por versión
-  (`meta.criterio_sin_texto` = `CRITERIO_SIN_TEXTO`; ~15 s, al empezar `sync`); al estrenarlo marcó 82 PDF.
+- `sin_texto`/`necesita_ocr` = PDF sin texto útil (`extraccion.es_sin_texto`): < 60 letras y cifras sin contar
+  separadores de página, anotaciones ni **sellos de firma digital** (`quitar_sellos_firma`), **o** en un PDF de
+  ≥ 2 páginas menos de 80 de media por página (`MIN_CARACTERES_POR_PAGINA`), **o** más caracteres de control que
+  letras (tipografías sin correspondencia Unicode: modelos AEAT, FNMT… salen como basura ilegible).
+  Historia: primero `len(texto.strip())` con los separadores dentro (los escaneados de ≥ 3 páginas nunca iban al
+  OCR); después 60 letras en todo el documento (criterio "2"), que dejaba fuera los escaneados firmados
+  digitalmente (el sello «Firmado digitalmente por… Fecha: 2025.02.10… +01'00'» aporta ~100 letras por firma) y
+  las pólizas escaneadas con un pie impreso en cada página. Criterio "3" (8/12/2026): al estrenarlo marca 61 PDF
+  en Profesional y 1 en Personal (3 de ellos ya con OCR inservible pasan a `ocr = 2`). `ocr.con_texto` usa el
+  mismo `es_sin_texto`. `indexador.revisar_sin_texto` aplica el criterio a lo ya indexado una vez por versión
+  (`meta.criterio_sin_texto` = `CRITERIO_SIN_TEXTO`; ~15 s, al empezar `sync`).
 - v3 (noviembre 2026): `archivos.hash` y `archivos.copia_de`, `documentos.otras_rutas` (también en el FTS).
   `_asegurar_v3` migra un índice v2 sin reindexar (recrea y reconstruye el FTS: ~3 s). Ojo: el código
   anterior a v3 trata la versión 3 como desconocida y **borra el índice** (habría que reindexar).
