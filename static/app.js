@@ -3691,7 +3691,7 @@ function ajustarAlto(it) {
 // el índice: nada de etiquetas ni clasificación automática (decisión de diseño 1).
 // ============================================================================
 
-const gem = { docId: null, nombre: "", pregunta: "", enCurso: false, texto: "" };
+const gem = { docId: null, nombre: "", pregunta: "", enCurso: false, texto: "", items: [], actual: null };
 
 function updateGeminiButton() {
   const btn = document.getElementById("btnGemini");
@@ -3715,8 +3715,11 @@ function openGeminiModal() {
   gem.nombre = doc.nombre;
   document.getElementById("geminiDoc").textContent = doc.nombre;
   document.getElementById("geminiOtraInput").value = "";
+  gem.items = [];
+  gem.actual = null;
+  document.getElementById("geminiHistorial").style.display = "none";
   document.getElementById("geminiModal").style.display = "flex";
-  geminiPreguntar("", false);
+  geminiPreguntar("", false); // si ya se preguntó, sale la respuesta guardada sin llamar a Gemini
 }
 
 // Markdown mínimo de la respuesta: **negrita**, listas con «- » o «* » y párrafos. Todo escapado antes.
@@ -3758,9 +3761,55 @@ function geminiHtml(md) {
 }
 
 function geminiBotones() {
-  document.getElementById("btnGeminiRepetir").disabled = gem.enCurso || !gem.texto;
+  document.getElementById("btnGeminiRepetir").disabled = gem.enCurso;
   document.getElementById("btnGeminiCopiar").disabled = gem.enCurso || !gem.texto;
   document.getElementById("btnGeminiOtra").disabled = gem.enCurso;
+}
+
+function geminiFecha(iso) {
+  return iso ? new Date(iso).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" }) : "";
+}
+
+// Muestra una consulta (nueva o guardada) en el cuadro de respuesta
+function geminiMostrar(c, nueva) {
+  gem.actual = c.id;
+  gem.pregunta = c.pregunta;
+  gem.texto = c.respuesta;
+  const esDefecto = c.pregunta === "¿Qué es este documento?";
+  document.getElementById("geminiPregunta").textContent = esDefecto ? "" : `«${c.pregunta}»`;
+  document.getElementById("geminiPregunta").style.display = esDefecto ? "none" : "";
+  const resp = document.getElementById("geminiRespuesta");
+  resp.className = "gemini-respuesta";
+  resp.innerHTML = geminiHtml(c.respuesta);
+  document.getElementById("geminiMeta").textContent = [
+    c.modelo,
+    c.envio === "pdf" ? "se envió el PDF (no tiene texto)" : c.envio === "texto" ? "se envió el texto del documento" : "",
+    nueva ? "consulta nueva, guardada" : `guardada el ${geminiFecha(c.fecha)}`,
+  ].filter(Boolean).join(" · ");
+  geminiPintarHistorial();
+}
+
+function geminiPintarHistorial() {
+  const box = document.getElementById("geminiHistorial");
+  box.style.display = gem.items.length > 1 || (gem.items.length === 1 && gem.items[0].id !== gem.actual) ? "" : "none";
+  document.getElementById("geminiHistorialLista").innerHTML = gem.items
+    .map((c) => `<li class="${c.id === gem.actual ? "actual" : ""}" data-id="${c.id}">
+        <button type="button" class="gemini-h-ver" title="Ver esta respuesta">
+          <span class="gemini-h-fecha">${escapeHtml(geminiFecha(c.fecha))}</span>
+          <span class="gemini-h-preg">${escapeHtml(c.pregunta)}</span>
+        </button>
+        <button type="button" class="gemini-h-borrar solo-local" title="Borrar esta consulta" aria-label="Borrar">&times;</button>
+      </li>`)
+    .join("");
+}
+
+async function geminiCargarHistorial(docId) {
+  try {
+    const data = await (await fetch(`/api/doc/${docId}/gemini?${fuenteQuery().slice(1)}`)).json();
+    if (gem.docId === docId) gem.items = data.items || [];
+  } catch (e) {
+    gem.items = [];
+  }
 }
 
 async function geminiPreguntar(pregunta, repetir) {
@@ -3770,29 +3819,22 @@ async function geminiPreguntar(pregunta, repetir) {
   gem.pregunta = pregunta;
   gem.texto = "";
   const resp = document.getElementById("geminiRespuesta");
-  const meta = document.getElementById("geminiMeta");
   document.getElementById("geminiPregunta").textContent = pregunta ? `«${pregunta}»` : "";
   document.getElementById("geminiPregunta").style.display = pregunta ? "" : "none";
   resp.className = "gemini-respuesta cargando";
   resp.textContent = "Consultando a Gemini…";
-  meta.textContent = "";
+  document.getElementById("geminiMeta").textContent = "";
   geminiBotones();
   try {
     const data = await apiPost(`/api/doc/${docId}/gemini`, { pregunta, repetir });
     if (gem.docId !== docId) return;
-    gem.texto = data.respuesta;
-    resp.className = "gemini-respuesta";
-    resp.innerHTML = geminiHtml(data.respuesta);
-    const cuando = data.fecha ? new Date(data.fecha).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" }) : "";
-    meta.textContent = [
-      data.modelo,
-      data.envio === "pdf" ? "se ha enviado el PDF (no tiene texto)" : data.envio === "texto" ? "se ha enviado el texto del documento" : "",
-      data.cache ? `respuesta guardada del ${cuando}` : "",
-    ].filter(Boolean).join(" · ");
+    await geminiCargarHistorial(docId);
+    geminiMostrar(data, !data.cache);
   } catch (err) {
     if (gem.docId !== docId) return;
     resp.className = "gemini-respuesta error";
     resp.textContent = err.message;
+    geminiPintarHistorial();
   } finally {
     gem.enCurso = false;
     geminiBotones();
@@ -3827,6 +3869,34 @@ function initGemini() {
       showToast("Respuesta copiada.");
     } catch (e) {
       showToast("No se ha podido copiar.");
+    }
+  });
+  document.getElementById("geminiHistorialLista").addEventListener("click", async (e) => {
+    const li = e.target.closest("li[data-id]");
+    if (!li || gem.enCurso) return;
+    const c = gem.items.find((x) => x.id === Number(li.dataset.id));
+    if (!c) return;
+    if (!e.target.closest(".gemini-h-borrar")) return geminiMostrar(c, false);
+    if (!confirm(`¿Borrar esta consulta guardada?
+
+«${c.pregunta}» (${geminiFecha(c.fecha)})`)) return;
+    try {
+      await apiPost(`/api/doc/${gem.docId}/gemini/borrar`, { consulta_id: c.id });
+      gem.items = gem.items.filter((x) => x.id !== c.id);
+      if (gem.actual === c.id) {
+        if (gem.items.length) geminiMostrar(gem.items[0], false);
+        else {
+          gem.actual = null;
+          gem.texto = "";
+          document.getElementById("geminiRespuesta").className = "gemini-respuesta";
+          document.getElementById("geminiRespuesta").textContent = "No queda ninguna consulta guardada. Pulsa «Volver a preguntar».";
+          document.getElementById("geminiMeta").textContent = "";
+          geminiBotones();
+        }
+      }
+      geminiPintarHistorial();
+    } catch (err) {
+      showToast(err.message, 6000);
     }
   });
   document.getElementById("geminiOtra").addEventListener("submit", (e) => {

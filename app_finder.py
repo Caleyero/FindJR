@@ -844,6 +844,13 @@ class Handler(BaseHTTPRequestHandler):
                 ctype = mimetypes.guess_type(arch["nombre"])[0] or "application/octet-stream"
                 return self.send_bytes(data, ctype, filename=arch["nombre"], inline=True)
 
+            m = re.match(r"^/api/doc/(\d+)/gemini$", route)
+            if m:  # consultas a Gemini guardadas de este documento
+                doc = get_doc(int(m.group(1)))
+                if not doc:
+                    return self.send_json({"error": "Documento no encontrado"}, status=404)
+                return self.send_json({"items": gemini.consultas(doc)})
+
             m = re.match(r"^/api/doc/(\d+)(/pdf|/page_image|/anotaciones)?$", route)
             if m:
                 doc = get_doc(int(m.group(1)))
@@ -1068,6 +1075,11 @@ class Handler(BaseHTTPRequestHandler):
             if m:
                 res = ocr.ocr_documento(int(m.group(1)))
                 return self.send_json(dict(res, doc=get_doc(int(m.group(1)))))
+
+            m = re.match(r"^/api/doc/(\d+)/gemini/borrar$", route)
+            if m:  # solo en el PC: no está en las rutas remotas
+                gemini.borrar(int(payload.get("consulta_id") or 0))
+                return self.send_json({"status": "ok"})
 
             m = re.match(r"^/api/doc/(\d+)/gemini$", route)
             if m:  # también desde el móvil (remoto: solo consulta)

@@ -53,7 +53,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     # «¿Qué es este documento?» con Gemini, nivel gratuito (finder/gemini.py). Sin clave, el botón no aparece
     "gemini": {
         "api_key": "",
-        "modelo": "gemini-2.5-flash",
+        "modelo": "gemini-3.5-flash",
     },
 }
 

@@ -75,7 +75,7 @@ finder/traspaso.py     Etiquetas y expedientes de un puesto a otro (.finderjr/et
 finder/origen.py       «Traer de la oficina»: copia a demanda con el servicio de SyncBiblioteca y sincroniza
 finder/duplicados.py   Duplicados exactos (SHA-256): huellas, promoción de copias, consolidación, listado
 finder/anotaciones.py  Anotaciones de texto y formas en el propio PDF (listar, guardar)
-finder/gemini.py       «¿Qué es este documento?»: pregunta a Gemini (nivel gratuito) por un documento + caché
+finder/gemini.py       «¿Qué es este documento?»: pregunta a Gemini (nivel gratuito) e historial de consultas
 static/                index.html, app.js, styles.css (sistema «Concordancia», ver DESIGN.md) y fonts/ (Archivo, Source Serif 4)
 tools/probar_api.py    Prueba de humo contra el servidor en marcha
 ```
@@ -246,16 +246,26 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
 
 ### Gemini (`finder/gemini.py`, diciembre 2026, a petición del usuario)
 - Botón «¿Qué es?» de la previsualización → diálogo con la respuesta, campo «Otra pregunta», «Volver a preguntar»
-  (sin caché) y «Copiar». `POST /api/doc/<id>/gemini {pregunta, repetir}`; errores de Gemini → 502 con mensaje claro
-  (429 = límite del nivel gratuito, clave no válida, modelo desconocido).
+  (consulta nueva) y «Copiar», y la lista de consultas guardadas del documento (clic = verla; × = borrarla, solo en
+  el PC). `POST /api/doc/<id>/gemini {pregunta, repetir}`, `GET /api/doc/<id>/gemini` (historial),
+  `POST /api/doc/<id>/gemini/borrar {consulta_id}`. Errores de Gemini → 502 con mensaje claro (429 = límite del
+  nivel gratuito, clave no válida, modelo no admitido, 503 saturado).
+- **Respuestas breves** (decisión del usuario: un resumen, no una descripción detallada): las instrucciones piden
+  1-2 frases + como mucho 5 puntos, < 120 palabras. `thinkingLevel: low` y `maxOutputTokens` 8192: el razonamiento
+  del modelo gasta del mismo tope y con 2.048 las respuestas salían cortadas. Si un modelo no admite `thinkingLevel`
+  (400), se repite sin él.
 - **Nivel gratuito, decisión del usuario: NO usar la API de pago.** En ese nivel Google puede usar lo enviado para
   mejorar sus productos: lo dicen Preferencias y el diálogo. Solo se envía el documento abierto y al pulsar.
-- `finder_config.json` → `gemini: {api_key, modelo}` (por defecto `gemini-2.5-flash`; también `GEMINI_API_KEY`).
+- `finder_config.json` → `gemini: {api_key, modelo}` (por defecto `gemini-3.5-flash`: el 2.5 ya no se da a claves nuevas; 503 = saturado, un reintento; también `GEMINI_API_KEY`).
   Se edita en Preferencias; `GET /api/config` **no** devuelve la clave (solo `api_key_puesta`). Sin clave, el botón
   no aparece (`/api/info` → `gemini`).
 - Se envía el texto del índice (máx. 60.000 caracteres, por la cuota de tokens por minuto) con el nombre y la carpeta;
   si es un PDF sin texto útil, el propio PDF en línea (máx. 15 MB). REST con `urllib`, sin SDK.
-- Caché `gemini_cache.db` (raíz, junto a `ocr_cache.db`) por SHA-256 del archivo + modelo + pregunta normalizada.
+- **Historial** `gemini_consultas.db` (raíz, junto a las etiquetas; trabajo del usuario: **va en las copias de
+  seguridad**). Se conservan todas las consultas (fuente, huella SHA-256, `ruta_rel`, modelo, pregunta, respuesta,
+  fecha); se listan por huella **o** ruta, así que sobreviven a renombrar (misma huella) y a anotar (misma ruta).
+  Misma pregunta + modelo + contenido → se reutiliza la última sin llamar a Gemini (ahorra cuota).
+  Sustituyó a `gemini_cache.db` (una respuesta por clave; se borró).
 - Permitido desde el móvil (`remoto._RUTAS_POST_REMOTAS_RE`): es una consulta.
 
 ### Etiquetas (`finder/etiquetas.py`)

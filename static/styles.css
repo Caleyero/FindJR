@@ -3415,3 +3415,73 @@ body.remoto .prev-copias {
   font-weight: 500;
   min-width: 52px;
 }
+.gemini-historial {
+  border-top: 1px solid var(--rule);
+  padding-top: 10px;
+}
+.gemini-historial-tit {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-3);
+  margin-bottom: 4px;
+}
+.gemini-historial ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 160px;
+  overflow-y: auto;
+}
+.gemini-historial li {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius);
+}
+.gemini-historial li:hover {
+  background: var(--rule-soft);
+}
+.gemini-historial li.actual {
+  background: var(--checked);
+  box-shadow: inset 2px 0 0 var(--rubric);
+}
+.gemini-h-ver {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  background: none;
+  border: none;
+  padding: 5px 8px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 13px;
+}
+.gemini-h-fecha {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--ink-4);
+  font-variant-numeric: tabular-nums;
+}
+.gemini-h-preg {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gemini-h-borrar {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  background: none;
+  border: none;
+  font-size: 17px;
+  line-height: 1;
+  color: var(--ink-4);
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+.gemini-h-borrar:hover {
+  color: var(--danger);
+  background: var(--danger-bg);
+}

@@ -642,7 +642,7 @@
           </div>
           <div class="gemini-prefs-fila">
             <label for="prefGeminiModelo" class="gemini-prefs-mod">Modelo</label>
-            <input type="text" id="prefGeminiModelo" spellcheck="false" placeholder="gemini-2.5-flash" />
+            <input type="text" id="prefGeminiModelo" spellcheck="false" placeholder="gemini-3.5-flash" />
           </div>
           <small class="form-help" id="prefGeminiHelp">Clave gratuita en <code>aistudio.google.com/apikey</code>, sin activar la
             facturación. Sin clave, el botón no aparece. Solo se envía el documento sobre el que preguntas, cuando lo pulsas.
@@ -675,11 +675,15 @@
           <input type="text" id="geminiOtraInput" maxlength="500" placeholder="Otra pregunta sobre este documento (p. ej. ¿cuándo vence?)" />
           <button type="submit" class="btn btn-sm btn-secondary" id="btnGeminiOtra">Preguntar</button>
         </form>
+        <div class="gemini-historial" id="geminiHistorial" style="display: none;">
+          <div class="gemini-historial-tit">Consultas guardadas de este documento</div>
+          <ul id="geminiHistorialLista"></ul>
+        </div>
         <small class="form-help">Responde Gemini (Google), nivel gratuito: puede equivocarse, compruébalo en el documento.
           Google puede usar el contenido enviado para mejorar sus productos.</small>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-outline" id="btnGeminiRepetir" style="margin-right: auto;" title="Volver a preguntar a Gemini sin usar la respuesta guardada">
+        <button class="btn btn-outline" id="btnGeminiRepetir" style="margin-right: auto;" title="Hacer de nuevo esta pregunta a Gemini (la respuesta anterior se conserva)">
           <svg class="icon"><use href="#ico-refresh"></use></svg> Volver a preguntar
         </button>
         <button class="btn btn-outline" id="btnGeminiCopiar"><svg class="icon"><use href="#ico-copy"></use></svg> Copiar</button>
