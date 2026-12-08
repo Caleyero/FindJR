@@ -248,6 +248,8 @@ async function loadInfo() {
     state.remoto = !!data.remoto;
     document.body.classList.toggle("remoto", state.remoto);
     state.ocrDisponible = !!(data.ocr && data.ocr.disponible);
+    state.gemini = !!data.gemini;
+    updateGeminiButton();
     const st = data.stats || {};
     document.getElementById("folderStatusText").textContent = !data.folder_configurada
       ? "Sin carpeta configurada: indícala en Preferencias"
@@ -485,6 +487,7 @@ async function selectDocument(docId, scrollIntoView = true) {
       ? `Descargar y abrir con ${esExcel(doc) ? "Excel" : "Word"}`
       : `Abrir con ${esExcel(doc) ? "Excel" : "Word"} (o el programa predeterminado de Windows)`;
     updateOcrButton();
+    updateGeminiButton();
     updatePreviewPane();
   } catch (err) {
     console.error("Error cargando el documento:", err);
@@ -890,6 +893,7 @@ async function openPrefsModal(fid = null) {
   try {
     const [cfgData, fData] = await Promise.all([(await fetch("/api/config")).json(), (await fetch("/api/fuentes")).json()]);
     document.getElementById("prefInterval").value = (cfgData.config || {}).sync_interval_min || 10;
+    geminiPrefsCargar((cfgData.config || {}).gemini || {});
     prefs.fuentes = fData.items.map((f) => ({ id: f.id, nombre: f.nombre, color: f.color, biblioteca: f.biblioteca,
       include_subfolders: f.include_subfolders, excluded_dirs: f.excluded_dirs, etiquetado_auto: autoNormal(f.etiquetado_auto),
       traspaso: f.traspaso || "", traer_origen: !!f.traer_origen }));
@@ -962,7 +966,8 @@ async function savePrefs() {
       if (!!f.traer_origen !== !!o.traer_origen) cambios.traer_origen = !!f.traer_origen;
       if (Object.keys(cambios).length) await apiPost(`/api/fuentes/${f.id}`, cambios);
     }
-    await apiPost("/api/config", { sync_interval_min: parseInt(document.getElementById("prefInterval").value, 10) || 10 });
+    await apiPost("/api/config", { sync_interval_min: parseInt(document.getElementById("prefInterval").value, 10) || 10,
+      gemini: geminiPrefsLeer() });
     document.getElementById("prefsModal").style.display = "none";
     showToast("Preferencias guardadas. Sincronizando en segundo plano…");
     state.wasIndexing = true;
@@ -1185,6 +1190,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (downloadModalOpen()) return closeDownloadModal();
       if (dupsModalOpen()) return closeDupsModal();
       if (document.getElementById("traspasoModal").style.display !== "none") return closeTraspasoModal();
+      if (geminiModalOpen()) return closeGeminiModal();
       if (state.checked.size && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return clearChecks();
     }
     if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-9]$/.test(e.code) && !state.renaming && !modalAbierto()) {
@@ -1195,7 +1201,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
     }
     if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName) && document.activeElement.type !== "checkbox") return;
-    if (deleteModalOpen() || dupsModalOpen() || downloadModalOpen()) return;
+    if (deleteModalOpen() || dupsModalOpen() || downloadModalOpen() || geminiModalOpen()) return;
     if (e.key === "Delete" && state.selectedDocId && !state.renaming && !state.remoto) {
       e.preventDefault();
       return openDeleteModal();
@@ -1403,6 +1409,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   initCalendarUI();
   document.getElementById("btnOcr").addEventListener("click", () => ocrDocumento());
+  initGemini();
 
   await loadInfo();
   await loadEtiquetas();
@@ -3676,4 +3683,164 @@ function ajustarAlto(it) {
   const alto = m.getBoundingClientRect().height + (it.tamano || 12) * 0.35;
   m.remove();
   it.rect = [it.rect[0], it.rect[1], it.rect[2], Math.min(anot.alto, it.rect[1] + Math.max(alto, (it.tamano || 12) * 1.3 + 4))];
+}
+
+// ============================================================================
+// «¿QUÉ ES ESTE DOCUMENTO?» (Gemini, nivel gratuito; finder/gemini.py)
+// Solo se envía el documento abierto y solo al pulsar el botón. La respuesta se muestra y no se guarda en
+// el índice: nada de etiquetas ni clasificación automática (decisión de diseño 1).
+// ============================================================================
+
+const gem = { docId: null, nombre: "", pregunta: "", enCurso: false, texto: "" };
+
+function updateGeminiButton() {
+  const btn = document.getElementById("btnGemini");
+  const doc = state.selectedDoc;
+  btn.style.display = state.gemini && doc ? "" : "none";
+}
+
+function geminiModalOpen() {
+  return document.getElementById("geminiModal").style.display !== "none";
+}
+
+function closeGeminiModal() {
+  document.getElementById("geminiModal").style.display = "none";
+}
+
+function openGeminiModal() {
+  const doc = state.selectedDoc;
+  if (!doc || !state.gemini) return;
+  closeTagPopover();
+  gem.docId = doc.id;
+  gem.nombre = doc.nombre;
+  document.getElementById("geminiDoc").textContent = doc.nombre;
+  document.getElementById("geminiOtraInput").value = "";
+  document.getElementById("geminiModal").style.display = "flex";
+  geminiPreguntar("", false);
+}
+
+// Markdown mínimo de la respuesta: **negrita**, listas con «- » o «* » y párrafos. Todo escapado antes.
+function geminiHtml(md) {
+  const inline = (t) => escapeHtml(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  const out = [];
+  let lista = null;
+  let parrafo = [];
+  const cerrarParrafo = () => {
+    if (parrafo.length) out.push(`<p>${parrafo.map(inline).join("<br>")}</p>`);
+    parrafo = [];
+  };
+  const cerrarLista = () => {
+    if (lista) out.push(`<ul>${lista.map((li) => `<li>${inline(li)}</li>`).join("")}</ul>`);
+    lista = null;
+  };
+  for (const raw of md.split("\n")) {
+    const linea = raw.trimEnd();
+    const li = linea.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)$/);
+    const h = linea.match(/^#{1,6}\s+(.*)$/);
+    if (li) {
+      cerrarParrafo();
+      (lista = lista || []).push(li[1]);
+    } else if (!linea.trim()) {
+      cerrarParrafo();
+      cerrarLista();
+    } else if (h) {
+      cerrarParrafo();
+      cerrarLista();
+      out.push(`<p><strong>${inline(h[1])}</strong></p>`);
+    } else {
+      cerrarLista();
+      parrafo.push(linea);
+    }
+  }
+  cerrarParrafo();
+  cerrarLista();
+  return out.join("");
+}
+
+function geminiBotones() {
+  document.getElementById("btnGeminiRepetir").disabled = gem.enCurso || !gem.texto;
+  document.getElementById("btnGeminiCopiar").disabled = gem.enCurso || !gem.texto;
+  document.getElementById("btnGeminiOtra").disabled = gem.enCurso;
+}
+
+async function geminiPreguntar(pregunta, repetir) {
+  if (gem.enCurso || gem.docId == null) return;
+  const docId = gem.docId;
+  gem.enCurso = true;
+  gem.pregunta = pregunta;
+  gem.texto = "";
+  const resp = document.getElementById("geminiRespuesta");
+  const meta = document.getElementById("geminiMeta");
+  document.getElementById("geminiPregunta").textContent = pregunta ? `«${pregunta}»` : "";
+  document.getElementById("geminiPregunta").style.display = pregunta ? "" : "none";
+  resp.className = "gemini-respuesta cargando";
+  resp.textContent = "Consultando a Gemini…";
+  meta.textContent = "";
+  geminiBotones();
+  try {
+    const data = await apiPost(`/api/doc/${docId}/gemini`, { pregunta, repetir });
+    if (gem.docId !== docId) return;
+    gem.texto = data.respuesta;
+    resp.className = "gemini-respuesta";
+    resp.innerHTML = geminiHtml(data.respuesta);
+    const cuando = data.fecha ? new Date(data.fecha).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" }) : "";
+    meta.textContent = [
+      data.modelo,
+      data.envio === "pdf" ? "se ha enviado el PDF (no tiene texto)" : data.envio === "texto" ? "se ha enviado el texto del documento" : "",
+      data.cache ? `respuesta guardada del ${cuando}` : "",
+    ].filter(Boolean).join(" · ");
+  } catch (err) {
+    if (gem.docId !== docId) return;
+    resp.className = "gemini-respuesta error";
+    resp.textContent = err.message;
+  } finally {
+    gem.enCurso = false;
+    geminiBotones();
+  }
+}
+
+function geminiPrefsCargar(g) {
+  const key = document.getElementById("prefGeminiKey");
+  key.value = "";
+  key.dataset.quitar = "";
+  key.placeholder = g.api_key_puesta ? "•••••••• (guardada; escribe otra para cambiarla)"
+    : g.api_key_entorno ? "Se usa la de la variable GEMINI_API_KEY" : "Clave de API de Google AI Studio";
+  document.getElementById("btnGeminiQuitar").style.display = g.api_key_puesta ? "" : "none";
+  document.getElementById("prefGeminiModelo").value = g.modelo || "";
+}
+
+function geminiPrefsLeer() {
+  const key = document.getElementById("prefGeminiKey");
+  const o = { modelo: document.getElementById("prefGeminiModelo").value.trim() };
+  if (key.value.trim()) o.api_key = key.value.trim();
+  else if (key.dataset.quitar) o.api_key = "";
+  return o;
+}
+
+function initGemini() {
+  document.getElementById("btnGemini").addEventListener("click", openGeminiModal);
+  ["btnCloseGemini", "btnGeminiCerrar"].forEach((id) => document.getElementById(id).addEventListener("click", closeGeminiModal));
+  document.getElementById("btnGeminiRepetir").addEventListener("click", () => geminiPreguntar(gem.pregunta, true));
+  document.getElementById("btnGeminiCopiar").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(`${gem.nombre}\n\n${gem.texto}`);
+      showToast("Respuesta copiada.");
+    } catch (e) {
+      showToast("No se ha podido copiar.");
+    }
+  });
+  document.getElementById("geminiOtra").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const inp = document.getElementById("geminiOtraInput");
+    const p = inp.value.trim();
+    if (!p) return inp.focus();
+    geminiPreguntar(p, false);
+  });
+  document.getElementById("btnGeminiQuitar").addEventListener("click", () => {
+    const key = document.getElementById("prefGeminiKey");
+    key.value = "";
+    key.dataset.quitar = "1";
+    key.placeholder = "Se quitará al guardar";
+    document.getElementById("btnGeminiQuitar").style.display = "none";
+  });
 }

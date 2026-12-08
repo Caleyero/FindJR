@@ -33,6 +33,9 @@ tareas programadas, relé, cabecera `X-FinderJR-Fuente`, registros `[FinderJR]`)
    - **Expedientes (noviembre 2026, a petición del usuario):** agrupan documentos relacionados bajo un nombre
      (p. ej. «Inspección Hacienda» o un nº de diligencia). Mismo principio que las etiquetas: los crea y
      llena siempre el usuario. Ver «Expedientes» más abajo.
+   - **«¿Qué es este documento?» con Gemini (diciembre 2026, a petición del usuario):** compatible porque lo
+     lanza el usuario sobre un documento concreto y la respuesta solo se muestra (no crea etiquetas ni datos).
+     Ver «Gemini» más abajo.
    - Restos de esa etapa: `db._migrate_v1` (migración v1→v2 del índice) y el descarte de la clave
      obsoleta `dbges_sources` en `config.load_config`. Se pueden mantener; no hacen daño.
 2. **Interfaz propia «Concordancia»** (diciembre 2026, a petición del usuario; antes era una réplica de cBank): tres paneles
@@ -72,6 +75,7 @@ finder/traspaso.py     Etiquetas y expedientes de un puesto a otro (.finderjr/et
 finder/origen.py       «Traer de la oficina»: copia a demanda con el servicio de SyncBiblioteca y sincroniza
 finder/duplicados.py   Duplicados exactos (SHA-256): huellas, promoción de copias, consolidación, listado
 finder/anotaciones.py  Anotaciones de texto y formas en el propio PDF (listar, guardar)
+finder/gemini.py       «¿Qué es este documento?»: pregunta a Gemini (nivel gratuito) por un documento + caché
 static/                index.html, app.js, styles.css (sistema «Concordancia», ver DESIGN.md) y fonts/ (Archivo, Source Serif 4)
 tools/probar_api.py    Prueba de humo contra el servidor en marcha
 ```
@@ -239,6 +243,20 @@ tools/probar_api.py    Prueba de humo contra el servidor en marcha
   actúan sobre las anotaciones (`teclaAnotacion`; Supr nunca abre «Eliminar archivo» en este modo). Aviso si
   la fuente recibe de la oficina (`traspaso = recibir` o `traer_origen`). `page_image` y el visor llevan `v=<size>`
   para no servir la versión en caché tras anotar.
+
+### Gemini (`finder/gemini.py`, diciembre 2026, a petición del usuario)
+- Botón «¿Qué es?» de la previsualización → diálogo con la respuesta, campo «Otra pregunta», «Volver a preguntar»
+  (sin caché) y «Copiar». `POST /api/doc/<id>/gemini {pregunta, repetir}`; errores de Gemini → 502 con mensaje claro
+  (429 = límite del nivel gratuito, clave no válida, modelo desconocido).
+- **Nivel gratuito, decisión del usuario: NO usar la API de pago.** En ese nivel Google puede usar lo enviado para
+  mejorar sus productos: lo dicen Preferencias y el diálogo. Solo se envía el documento abierto y al pulsar.
+- `finder_config.json` → `gemini: {api_key, modelo}` (por defecto `gemini-2.5-flash`; también `GEMINI_API_KEY`).
+  Se edita en Preferencias; `GET /api/config` **no** devuelve la clave (solo `api_key_puesta`). Sin clave, el botón
+  no aparece (`/api/info` → `gemini`).
+- Se envía el texto del índice (máx. 60.000 caracteres, por la cuota de tokens por minuto) con el nombre y la carpeta;
+  si es un PDF sin texto útil, el propio PDF en línea (máx. 15 MB). REST con `urllib`, sin SDK.
+- Caché `gemini_cache.db` (raíz, junto a `ocr_cache.db`) por SHA-256 del archivo + modelo + pregunta normalizada.
+- Permitido desde el móvil (`remoto._RUTAS_POST_REMOTAS_RE`): es una consulta.
 
 ### Etiquetas (`finder/etiquetas.py`)
 - Base de datos **aparte** y una por fuente (`etiquetas_<id>.db` en la raíz; `FINDERJR_ETIQUETAS_DIR` cambia
@@ -410,7 +428,7 @@ GET `/api/info`, `/api/search`, `/api/status`, `/api/calendario`, `/api/config`,
 POST `/api/heartbeat`, `/api/sync`, `/api/open_location` (abre el Explorador en el archivo), `/api/open_file` (lo abre con su programa),
 `/api/layout` (guarda anchos de paneles en `finder_config.json`), `/api/config`,
 `/api/etiquetas` (crear), `/api/etiquetas/<id>` (nombre/color/tecla), `/api/etiquetas/<id>/borrar`,
-`/api/etiquetar` (`etiqueta_id`, `accion` poner|quitar, `doc_ids` o `busqueda`), `/api/doc/<id>/renombrar`, `/api/doc/<id>/eliminar {copias}`, `/api/doc/<id>/ocr`, `/api/doc/<id>/anotaciones {page, items}`,
+`/api/etiquetar` (`etiqueta_id`, `accion` poner|quitar, `doc_ids` o `busqueda`), `/api/doc/<id>/renombrar`, `/api/doc/<id>/eliminar {copias}`, `/api/doc/<id>/ocr`, `/api/doc/<id>/anotaciones {page, items}`, `/api/doc/<id>/gemini {pregunta, repetir}`,
 `/api/duplicados/resolver {grupos: [{conservar, eliminar}]}`, `/api/duplicados/visto`, `/api/traspaso/visto`, `/api/autoetiquetas/probar {fuente_id, regla}`,
 `/api/expedientes` (crear {nombre, notas, color}), `/api/expedientes/<id>` (modificar), `/api/expedientes/<id>/borrar`,
 `/api/expedientar` (`expediente_id`, `accion` poner|quitar, `doc_ids` o `busqueda`), `/api/origen/traer`,

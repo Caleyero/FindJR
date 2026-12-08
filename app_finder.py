@@ -40,7 +40,7 @@ if sys.stderr is None:
 
 import fitz  # PyMuPDF
 
-from finder import anotaciones, autoetiquetas, config, duplicados, etiquetas, expedientes, indexador, ocr, origen, relevo, remoto, traspaso
+from finder import anotaciones, autoetiquetas, config, duplicados, etiquetas, expedientes, gemini, indexador, ocr, origen, relevo, remoto, traspaso
 from finder.config import BASE_DIR, fuente, load_config, save_config, to_display_path
 from finder.db import borrar_indice, get_conn, init_db, meta_get, meta_set
 from finder.extraccion import SEPARADOR_PAGINA, es_pdf
@@ -333,6 +333,7 @@ def query_info() -> Dict[str, Any]:
     return {"stats": stats, "ultima_sync": ultima, "folder_display": fi["display"], "folder_exists": fi["exists"],
             "folder_configurada": fi["configurada"], "ui_layout": cfg.get("ui_layout", {}),
             "estado": indexador.get_state(), "ocr": ocr.estado(), "fuente": _fuente_publica(fte),
+            "gemini": gemini.configurado(),
             "fuentes": fuentes_listar()["items"],
             "traspaso": tr and {k: tr.get(k) for k in ("fecha", "docs", "conflictos_total", "visto", "origen", "puesto")}}
 
@@ -812,7 +813,12 @@ class Handler(BaseHTTPRequestHandler):
             if route == "/api/calendario":
                 return self.send_json(calendario(params))
             if route == "/api/config":
-                return self.send_json({"config": load_config(), "folder": indexador.folder_info()})
+                cfg = load_config()
+                gem = cfg.get("gemini") or {}  # la clave no sale del servidor: solo si está puesta
+                cfg["gemini"] = {"modelo": gem.get("modelo") or gemini.MODELO_POR_DEFECTO,
+                                 "api_key_puesta": bool(str(gem.get("api_key") or "").strip()),
+                                 "api_key_entorno": bool(os.environ.get("GEMINI_API_KEY", "").strip())}
+                return self.send_json({"config": cfg, "folder": indexador.folder_info()})
             if route == "/api/fuentes":
                 return self.send_json(fuentes_listar())
             if route == "/api/etiquetas":
@@ -1063,6 +1069,17 @@ class Handler(BaseHTTPRequestHandler):
                 res = ocr.ocr_documento(int(m.group(1)))
                 return self.send_json(dict(res, doc=get_doc(int(m.group(1)))))
 
+            m = re.match(r"^/api/doc/(\d+)/gemini$", route)
+            if m:  # también desde el móvil (remoto: solo consulta)
+                doc = get_doc(int(m.group(1)))
+                if not doc:
+                    return self.send_json({"error": "Documento no encontrado"}, status=404)
+                try:
+                    return self.send_json(gemini.preguntar(doc, str(payload.get("pregunta") or ""),
+                                                           repetir=bool(payload.get("repetir"))))
+                except gemini.ErrorGemini as e:
+                    return self.send_json({"error": str(e)}, status=502)
+
             m = re.match(r"^/api/doc/(\d+)/anotaciones$", route)
             if m:  # solo en el PC: no está en remoto.RUTAS_POST_REMOTAS
                 res = indexador.anotar(int(m.group(1)), max(1, int(payload.get("page") or 1)), payload.get("items"))
@@ -1097,6 +1114,14 @@ class Handler(BaseHTTPRequestHandler):
                         cfg["sync_interval_min"] = max(1, min(240, int(payload["sync_interval_min"])))
                     except Exception:  # noqa: BLE001
                         pass
+                if isinstance(payload.get("gemini"), dict):
+                    g = payload["gemini"]
+                    gem = dict(cfg.get("gemini") or {})
+                    if "modelo" in g:
+                        gem["modelo"] = re.sub(r"[^A-Za-z0-9._-]", "", str(g["modelo"]))[:80] or gemini.MODELO_POR_DEFECTO
+                    if "api_key" in g:  # "" = quitarla
+                        gem["api_key"] = str(g["api_key"]).strip()[:200]
+                    cfg["gemini"] = gem
                 save_config(cfg)
                 return self.send_json({"status": "ok"})
 

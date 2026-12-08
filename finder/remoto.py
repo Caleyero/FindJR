@@ -33,6 +33,8 @@ RUTAS_POST_REMOTAS = {
     "/api/sync",
     "/api/origen/traer",    # copia a demanda desde la oficina (SyncBiblioteca)
 }
+# Rutas POST con un id dentro, permitidas desde fuera
+_RUTAS_POST_REMOTAS_RE = re.compile(r"^/api/doc/\d+/gemini$")  # «¿Qué es este documento?» (solo consulta)
 
 _MARGEN_S = 60          # tolerancia de reloj para exp / nbf / iat
 _CACHE_CERTS_S = 3600   # las claves de Access rotan cada pocas semanas
@@ -50,7 +52,7 @@ class AccesoDenegado(Exception):
 def ruta_permitida(metodo: str, ruta: str) -> bool:
     if metodo == "GET":
         return True
-    return metodo == "POST" and ruta in RUTAS_POST_REMOTAS
+    return metodo == "POST" and (ruta in RUTAS_POST_REMOTAS or bool(_RUTAS_POST_REMOTAS_RE.match(ruta)))
 
 
 def _b64url(s: str) -> bytes:

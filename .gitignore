@@ -26,3 +26,5 @@ captura*.jpg
 # Exportaciones de etiquetas entre puestos (tools/traspaso_etiquetas.py): contienen rutas de documentos
 traspaso/
 *.antes-traspaso-*
+gemini_cache.db
+gemini_cache.db-journal

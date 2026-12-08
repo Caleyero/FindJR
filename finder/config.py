@@ -50,6 +50,11 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "cf_aud": "",    # Application Audience (AUD) Tag de la aplicación de Access
         "emails": [],    # correos admitidos (vacío = cualquiera que Access deje pasar)
     },
+    # «¿Qué es este documento?» con Gemini, nivel gratuito (finder/gemini.py). Sin clave, el botón no aparece
+    "gemini": {
+        "api_key": "",
+        "modelo": "gemini-2.5-flash",
+    },
 }
 
 _LOCK = threading.Lock()
@@ -65,7 +70,7 @@ def load_config() -> Dict[str, Any]:
                 for k, v in user.items():
                     if k == "dbges_sources":
                         continue  # obsoleto (versión con entidades)
-                    if k in ("ui_layout", "remoto") and isinstance(v, dict):
+                    if k in ("ui_layout", "remoto", "gemini") and isinstance(v, dict):
                         cfg[k].update(v)
                     else:
                         cfg[k] = v
